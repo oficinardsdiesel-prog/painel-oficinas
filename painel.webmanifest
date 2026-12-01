@@ -1,8 +1,8 @@
 {
  "name": "ORBE",
  "short_name": "ORBE",
- "id": "painel.html",
- "start_url": "painel.html",
+"id": "index.html",
+"start_url": "index.html",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
