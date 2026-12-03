@@ -4949,7 +4949,7 @@ function render(){
     '<div class="panel"><h2>Minha conta</h2><div class="acct"><b>'+esc((prof&&prof.name)||'')+'</b><span class="subtle">'+esc((prof&&prof.email)||'')+'</span><span class="pill s5" style="align-self:flex-start;margin-top:4px">'+esc(roleName(prof&&prof.role))+'</span></div>'+
     '<div class="actions" style="margin-top:14px"><button class="btn soft" onclick="changePass()">🔒 Trocar minha senha</button><button class="btn danger" onclick="logout()">⎋ Sair</button></div></div>'+wsPanel()+dadosOficinaPanel()+
     (isDono()?
-    '<div class="panel section-gap"><div class="panel-head"><h2>Adicionar perfil</h2><button class="small-btn" onclick="openUser(\'\')">＋ Adicionar perfil</button></div><p class="subtle" style="margin:0 0 12px">Faça o pré-cadastro com o e-mail da pessoa e uma senha provisória. Ela pode trocar a senha depois em Perfil. Também pode criar a conta sozinha pelo link “Primeiro acesso? Criar conta”. Nesse caso o perfil aparece em “Gerenciar perfis” para você liberar ou não.</p><div class="list-stack">'+
+    '<div class="panel section-gap"><h2>Criar novo perfil</h2><p class="subtle" style="margin:0 0 12px">Toque no tipo de perfil que você quer criar. Você digita nome, e-mail e uma senha, e a pessoa já pode entrar.</p><div class="list-stack">'+
     [['atendimento','Atendimento','Veículos, orçamentos e cadastros. Sem Financeiro e Pagamentos','📋'],['mecanico','Mecânico','Só Processos, Histórico e fotos/diagnóstico dos veículos','🔧'],['gerente','Gerente','Vê e faz tudo, menos Perfis e Assinatura da oficina','👔'],['dono','Dono','Vê e faz tudo, inclusive Financeiro, Perfis e Configurações da oficina','👑']].map(p=>'<div class="list-row click" onclick="openUser(\''+p[0]+'\')"><div class="grow"><b>'+p[3]+' Criar perfil de '+p[1]+'</b><small>'+p[2]+'</small></div><span class="pill s5">＋ Criar</span></div>').join('')+'</div></div>'+
     '<div class="panel section-gap"><div class="panel-head"><h2>Gerenciar perfis</h2><button class="small-btn" onclick="loadUsers()">↻ Atualizar</button></div>'+(userList===null?'<div class="empty">Carregando…</div>':userList.length?userList.map(u=>'<div class="urow"><input value="'+esc(u.name||'')+'" placeholder="Nome da pessoa" onchange="setName(\''+u.id+'\',this.value)" style="font-weight:700"><small>'+esc(u.email||'')+'</small><select '+(prof&&u.id===prof.id?'disabled':'')+' onchange="setRole(\''+u.id+'\',this.value)">'+[['dono','Dono'],['gerente','Gerente'],['atendimento','Atendimento'],['mecanico','Mecânico'],['pendente','Aguardando liberação'],['inativo','Excluir (sem acesso)']].map(r=>'<option value="'+r[0]+'"'+(u.role===r[0]?' selected':'')+'>'+r[1]+'</option>').join('')+'</select></div>').join(''):'<div class="empty">Nenhum usuário.</div>')+'</div>':'');
   }else if(currentPage==='configuracoes'){
@@ -5477,8 +5477,31 @@ async function orbProfSave(){
     prof=Object.assign({},prof,{name:n});orbProfEdit=false;render();
   }catch(e){alert('Sem conexão.')}
 }
+let orbePending=undefined,orbeBusy=false,orbeMode=false;
+async function loadOrbePending(){
+  orbeBusy=true;const r=await sb('/rest/v1/rpc/orbe_pending_users',{method:'POST',body:{}});
+  orbePending=(r.ok&&Array.isArray(r.json))?r.json:[];orbeBusy=false;
+  if(currentPage==='orbe_perfil')render();
+}
+async function orbeApprove(id){
+  const r=await sb('/rest/v1/rpc/orbe_set_team',{method:'POST',body:{p_id:id,p_name:''}});
+  if(!r.ok){alert('Não consegui liberar este acesso. Tente de novo.');return}
+  loadOrbePending();
+}
+async function orbeReject(id){
+  if(!confirm('Não autorizar este acesso?'))return;
+  const r=await sb('/rest/v1/rpc/orbe_reject',{method:'POST',body:{p_id:id}});
+  if(!r.ok){alert('Não consegui recusar. Tente de novo.');return}
+  loadOrbePending();
+}
+function openOrbeUser(){
+  openUser('');orbeMode=true;$('uRoleWrap').style.display='none';
+  $('uTitle').textContent='Adicionar perfil ORBE';
+  $('uSub').textContent='Pré-cadastro da equipe ORBE: a pessoa entra com este e-mail e a senha provisória, e pode trocá-la depois.';
+}
 NEWPAGE.orbe_perfil=function(){
   if(!prof)return pageHead('Perfil','Carregando…','');
+  if(ws&&ws.is_admin&&orbePending===undefined&&!orbeBusy)loadOrbePending();
   const body=orbProfEdit
     ?'<div class="fgrid"><div class="field"><label>Nome</label><input id="pfName" value="'+esc(prof.name||'')+'"></div><div class="field"><label>E-mail (não muda aqui)</label><input value="'+esc(prof.email||'')+'" disabled></div></div><div class="actions" style="margin-top:12px"><button class="btn soft" onclick="orbProfToggle()">Cancelar</button><button class="btn primary" onclick="orbProfSave()">Salvar</button></div>'
     :'<div class="acct"><b>'+esc(prof.name||'Sem nome')+'</b><span class="subtle">'+esc(prof.email||'')+'</span><span class="pill s5" style="align-self:flex-start;margin-top:4px">'+esc(roleName(prof.role))+'</span></div><div class="actions" style="margin-top:14px"><button class="btn soft" onclick="orbProfToggle()">✎ Editar</button><button class="btn soft" onclick="changePass()">🔒 Trocar senha</button><button class="btn danger" onclick="logout()">⎋ Sair</button></div>';
@@ -5490,7 +5513,12 @@ NEWPAGE.orbe_perfil=function(){
       (cancelAtInfo?'<p class="subtle">Seu plano está cancelado. Você continua usando o ORBE até <b>'+esc(d)+'</b>. Depois disso o acesso é suspenso e seus dados ficam guardados.</p>'
       :'<p class="subtle" style="font-size:13px">Se cancelar, a cobrança para no próximo mês. Não há reembolso dos dias que ainda restam: você usa o ORBE até o fim do período já pago. Seus dados ficam guardados e podem ser exportados em até 30 dias; depois são apagados em até 90 dias.</p><div class="actions" style="margin-top:12px"><button class="btn danger" onclick="orbCancelarPlano()">Cancelar plano</button></div>')+'</div>';
   }
-  return pageHead('Perfil','Seus dados de acesso ao ORBE.','')+'<div class="panel section-gap">'+body+'</div>'+cancelPanel;
+  let teamAdmin='';
+  if(ws&&ws.is_admin){
+    const pend=orbePending===undefined?'<div class="empty">Carregando…</div>':orbePending.length?orbePending.map(u=>'<div class="urow"><b>'+esc(u.name||'Sem nome')+'</b><small>'+esc(u.email||'')+'</small><div class="actions"><button class="btn primary" onclick="orbeApprove(\''+u.id+'\')">Liberar</button><button class="btn danger" onclick="orbeReject(\''+u.id+'\')">Não autorizar</button></div></div>').join(''):'<div class="empty">Ninguém aguardando.</div>';
+    teamAdmin='<div class="panel section-gap"><div class="panel-head"><h2>Equipe ORBE</h2><button class="small-btn" onclick="openOrbeUser()">＋ Adicionar perfil</button></div><p class="subtle" style="margin:0 0 12px">Quem entra aqui opera todas as oficinas. Pré-cadastre com e-mail e senha provisória, ou libere quem criar a conta pelo link “Primeiro acesso”.</p><h3 style="margin:8px 0">Aguardando liberação</h3>'+pend+'</div>';
+  }
+  return pageHead('Perfil','Seus dados de acesso ao ORBE.','')+'<div class="panel section-gap">'+body+'</div>'+teamAdmin+cancelPanel;
 };
 let cancelAtInfo=undefined,cancelBusy=false;
 async function loadCancelAt(){cancelBusy=true;try{const r=await sb('/rest/v1/rpc/my_cancel_at',{method:'POST',body:{}});cancelAtInfo=r.ok?(r.json||null):null}catch(e){cancelAtInfo=null}cancelBusy=false;render()}
@@ -6140,7 +6168,7 @@ async function setRole(id,role){
 }
 let newRole='';
 function openUser(role){
-  newRole=role;const n={atendimento:'Atendimento',mecanico:'Mecânico',gerente:'Gerente',dono:'Dono'}[role]||role;
+  orbeMode=false;newRole=role;const n={atendimento:'Atendimento',mecanico:'Mecânico',gerente:'Gerente',dono:'Dono'}[role]||role;
   $('uRoleWrap').style.display=role?'none':'block';$('uRole').value=role||'atendimento';
   $('uTitle').textContent=role?'Criar perfil de '+n:'Adicionar perfil';$('uSub').textContent='A pessoa entra no site com este e-mail e senha. Depois ela pode trocar a senha em Perfil.';
   ['uName','uEmail','uPass'].forEach(i=>$(i).value='');$('uMsg').textContent='';$('uMsg').className='msg';$('uBtn').disabled=false;$('uBtn').textContent='Criar perfil';
@@ -6159,7 +6187,7 @@ async function createUser(){
     if(!r.ok){err(authErr(r));b.disabled=false;b.textContent='Criar perfil';return}
     const id=(r.json&&((r.json.user&&r.json.user.id)||r.json.id))||'';
     let ok=false;
-    if(id){const p=await sb('/rest/v1/rpc/adopt_user',{method:'POST',body:{p_id:id,p_role:newRole,p_name:name}});ok=p.ok}
+    if(id){const p=orbeMode?await sb('/rest/v1/rpc/orbe_set_team',{method:'POST',body:{p_id:id,p_name:name}}):await sb('/rest/v1/rpc/adopt_user',{method:'POST',body:{p_id:id,p_role:newRole,p_name:name}});ok=p.ok}
     if(!ok){err('A conta foi criada, mas não consegui definir o perfil. Feche e ajuste em “Gerenciar perfis”.');b.disabled=false;b.textContent='Criar perfil';loadUsers();return}
     closeModal('userModal');alert('Perfil criado!\n\nNome: '+name+'\nE-mail: '+email+'\nSenha: '+pw+'\n\nPasse esses dados para a pessoa entrar no site.');loadUsers();
   }catch(e){err('Sem conexão. Tente de novo.');b.disabled=false;b.textContent='Criar perfil'}
