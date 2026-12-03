@@ -89,7 +89,7 @@ textarea{min-height:78px;resize:vertical}
 #auth{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#14243b,#0c1626);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
 #auth .box{background:#fff;border-radius:18px;padding:24px 20px;width:100%;max-width:380px;box-shadow:0 20px 60px #0008}
 #auth h1{margin:0 0 4px;font-size:22px;color:var(--navy)}#auth .brandl{font-weight:900;letter-spacing:.06em;color:var(--navy);font-size:15px;margin-bottom:14px}
-#userModal .msg{margin:10px 0 0;font-size:13px;color:#bd4545;min-height:18px}#userModal .msg.ok{color:#16865b}#auth .msg{margin:10px 0 0;font-size:13px;color:#bd4545;min-height:18px}#auth .msg.ok{color:#16865b}#auth .lnk{background:none;border:0;color:var(--blue);font-weight:700;cursor:pointer;margin-top:12px;font-size:13px;padding:6px 0}
+#userModal .msg{margin:10px 0 0;font-size:13px;color:#bd4545;min-height:18px}#userModal .msg.ok{color:#16865b}#auth .msg{margin:10px 0 0;font-size:13px;color:#bd4545;min-height:18px}#auth .msg.ok{color:#16865b}#auth .lnk{background:none;border:0;color:var(--blue);font-weight:700;cursor:pointer;margin-top:12px;font-size:13px;padding:6px 0}#auth .auth-links{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:22px}#auth .auth-links .lnk{margin-top:0;font-size:15px;text-decoration:underline;color:#1d4ed8}
 .syncb{font-size:11px;color:#9fb4d3;white-space:nowrap}.syncb.err{color:#ffb4b4}
 .urow{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px}.urow select{max-width:230px}
 .metric.click{cursor:pointer;transition:transform .1s}.metric.click:active{transform:scale(.97)}.metric.click::after{content:none}
@@ -5036,8 +5036,8 @@ function showAuth(msg,ok,wait){
    '<div class="field"><label>E-mail</label><input id="aEmail" type="email" autocomplete="username" inputmode="email" value="'+esc(lastEmail)+'"></div>'+
    '<div class="field" style="margin-top:10px"><label>Senha</label><input id="aPass" type="password" autocomplete="'+(su?'new-password':'current-password')+'" ></div>'+
    '<button class="btn primary" id="aBtn" style="width:100%;margin-top:14px" type="button" onclick="authSubmit()">'+(su?'Criar conta':'Entrar')+'</button>'+
-   '<div class="msg'+(ok?' ok':'')+'" id="aMsg">'+esc(msg||'')+'</div>'+(su?'':'<button type="button" class="lnk" onclick="forgotPass()">Esqueci a senha</button>')+
-   '<button type="button" class="lnk" onclick="authMode=\''+(su?'login':'signup')+'\';showAuth()">'+(su?'Já tenho conta · Entrar':'Primeiro acesso? Criar conta')+'</button></div>';
+   '<div class="msg'+(ok?' ok':'')+'" id="aMsg">'+esc(msg||'')+'</div>'+'<div class="auth-links">'+(su?'':'<button type="button" class="lnk" onclick="forgotPass()">Esqueci a senha</button>')+
+   '<button type="button" class="lnk" onclick="authMode=\''+(su?'login':'signup')+'\';showAuth()">'+(su?'Já tenho conta · Entrar':'Primeiro acesso? Criar conta')+'</button></div></div>';
 }
 async function authSubmit(){
   const email=$('aEmail').value.trim().toLowerCase(),pw=$('aPass').value;lastEmail=email;
@@ -5477,7 +5477,12 @@ async function orbProfSave(){
     prof=Object.assign({},prof,{name:n});orbProfEdit=false;render();
   }catch(e){alert('Sem conexão.')}
 }
-let orbePending=undefined,orbeBusy=false,orbeMode=false;
+let orbePending=undefined,orbeBusy=false,orbeMode=false,orbeTeam=undefined;
+async function loadOrbeTeam(){
+  const r=await sb('/rest/v1/rpc/orbe_team_list',{method:'POST',body:{}});
+  orbeTeam=(r.ok&&Array.isArray(r.json))?r.json:[];
+  if(currentPage==='orbe_perfil')render();
+}
 async function loadOrbePending(){
   orbeBusy=true;const r=await sb('/rest/v1/rpc/orbe_pending_users',{method:'POST',body:{}});
   orbePending=(r.ok&&Array.isArray(r.json))?r.json:[];orbeBusy=false;
@@ -5502,6 +5507,7 @@ function openOrbeUser(){
 NEWPAGE.orbe_perfil=function(){
   if(!prof)return pageHead('Perfil','Carregando…','');
   if(ws&&ws.is_admin&&orbePending===undefined&&!orbeBusy)loadOrbePending();
+  if(ws&&ws.is_admin&&orbeTeam===undefined)loadOrbeTeam();
   const body=orbProfEdit
     ?'<div class="fgrid"><div class="field"><label>Nome</label><input id="pfName" value="'+esc(prof.name||'')+'"></div><div class="field"><label>E-mail (não muda aqui)</label><input value="'+esc(prof.email||'')+'" disabled></div></div><div class="actions" style="margin-top:12px"><button class="btn soft" onclick="orbProfToggle()">Cancelar</button><button class="btn primary" onclick="orbProfSave()">Salvar</button></div>'
     :'<div class="acct"><b>'+esc(prof.name||'Sem nome')+'</b><span class="subtle">'+esc(prof.email||'')+'</span><span class="pill s5" style="align-self:flex-start;margin-top:4px">'+esc(roleName(prof.role))+'</span></div><div class="actions" style="margin-top:14px"><button class="btn soft" onclick="orbProfToggle()">✎ Editar</button><button class="btn soft" onclick="changePass()">🔒 Trocar senha</button><button class="btn danger" onclick="logout()">⎋ Sair</button></div>';
@@ -5516,7 +5522,8 @@ NEWPAGE.orbe_perfil=function(){
   let teamAdmin='';
   if(ws&&ws.is_admin){
     const pend=orbePending===undefined?'<div class="empty">Carregando…</div>':orbePending.length?orbePending.map(u=>'<div class="urow"><b>'+esc(u.name||'Sem nome')+'</b><small>'+esc(u.email||'')+'</small><div class="actions"><button class="btn primary" onclick="orbeApprove(\''+u.id+'\')">Liberar</button><button class="btn danger" onclick="orbeReject(\''+u.id+'\')">Não autorizar</button></div></div>').join(''):'<div class="empty">Ninguém aguardando.</div>';
-    teamAdmin='<div class="panel section-gap"><div class="panel-head"><h2>Equipe ORBE</h2><button class="small-btn" onclick="openOrbeUser()">＋ Adicionar perfil</button></div><p class="subtle" style="margin:0 0 12px">Quem entra aqui opera todas as oficinas. Pré-cadastre com e-mail e senha provisória, ou libere quem criar a conta pelo link “Primeiro acesso”.</p><h3 style="margin:8px 0">Aguardando liberação</h3>'+pend+'</div>';
+    const team=orbeTeam===undefined?'<div class="empty">Carregando…</div>':orbeTeam.length?orbeTeam.map(u=>'<div class="urow"><b>'+esc(u.name||'Sem nome')+'</b><small>'+esc(u.email||'')+'</small></div>').join(''):'<div class="empty">Nenhum integrante.</div>';
+    teamAdmin='<div class="panel section-gap"><div class="panel-head"><h2>Equipe ORBE</h2><button class="small-btn" onclick="openOrbeUser()">＋ Adicionar perfil</button></div><p class="subtle" style="margin:0 0 12px">Quem entra aqui opera todas as oficinas. Pré-cadastre com e-mail e senha provisória, ou libere quem criar a conta pelo link “Primeiro acesso”.</p>'+team+'<h3 style="margin:14px 0 8px">Aguardando liberação</h3>'+pend+'</div>';
   }
   return pageHead('Perfil','Seus dados de acesso ao ORBE.','')+'<div class="panel section-gap">'+body+'</div>'+teamAdmin+cancelPanel;
 };
@@ -6188,8 +6195,8 @@ async function createUser(){
     const id=(r.json&&((r.json.user&&r.json.user.id)||r.json.id))||'';
     let ok=false;
     if(id){const p=orbeMode?await sb('/rest/v1/rpc/orbe_set_team',{method:'POST',body:{p_id:id,p_name:name}}):await sb('/rest/v1/rpc/adopt_user',{method:'POST',body:{p_id:id,p_role:newRole,p_name:name}});ok=p.ok}
-    if(!ok){err('A conta foi criada, mas não consegui definir o perfil. Feche e ajuste em “Gerenciar perfis”.');b.disabled=false;b.textContent='Criar perfil';loadUsers();return}
-    closeModal('userModal');alert('Perfil criado!\n\nNome: '+name+'\nE-mail: '+email+'\nSenha: '+pw+'\n\nPasse esses dados para a pessoa entrar no site.');loadUsers();
+    if(!ok){err(orbeMode?'Não criei o perfil: este e-mail já tem conta no ORBE. Use outro e-mail.':'A conta foi criada, mas não consegui definir o perfil. Feche e ajuste em “Gerenciar perfis”.');b.disabled=false;b.textContent='Criar perfil';loadUsers();return}
+    closeModal('userModal');alert('Perfil criado!\n\nNome: '+name+'\nE-mail: '+email+'\nSenha: '+pw+'\n\nPasse esses dados para a pessoa entrar no site.');loadUsers();if(orbeMode){orbeTeam=undefined;orbePending=undefined;loadOrbeTeam();loadOrbePending()}
   }catch(e){err('Sem conexão. Tente de novo.');b.disabled=false;b.textContent='Criar perfil'}
 }
 /* ---------- Esqueci a senha (link enviado por e-mail) ---------- */
