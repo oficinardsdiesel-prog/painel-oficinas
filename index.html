@@ -367,7 +367,8 @@ window.addEventListener('error',function(e){
   <h2 id="uTitle">Criar perfil</h2><p class="modal-sub" id="uSub"></p>
   <div class="field"><label>Nome da pessoa</label><input id="uName" placeholder="Ex.: João"></div>
   <div class="field" style="margin-top:10px"><label>E-mail</label><input id="uEmail" type="email" inputmode="email" autocomplete="off" placeholder="email@exemplo.com"></div>
-  <div class="field" style="margin-top:10px"><label>Senha (mínimo 6 caracteres)</label><input id="uPass" type="text" autocomplete="off" placeholder="Crie uma senha e passe para a pessoa"></div>
+  <div class="field" id="uRoleWrap" style="margin-top:10px"><label>Tipo de perfil</label><select id="uRole"><option value="atendimento">Atendimento</option><option value="mecanico">Mecânico</option><option value="gerente">Gerente</option><option value="dono">Dono</option></select></div>
+  <div class="field" style="margin-top:10px"><label>Senha provisória (mínimo 6 caracteres)</label><input id="uPass" type="text" autocomplete="off" placeholder="Crie uma senha e passe para a pessoa"></div>
   <div class="msg" id="uMsg"></div>
   <div class="modal-actions"><button class="btn plain" onclick="closeModal('userModal')">Cancelar</button><button class="btn primary" id="uBtn" onclick="createUser()">Criar perfil</button></div>
 </div></div>
@@ -4948,7 +4949,7 @@ function render(){
     '<div class="panel"><h2>Minha conta</h2><div class="acct"><b>'+esc((prof&&prof.name)||'')+'</b><span class="subtle">'+esc((prof&&prof.email)||'')+'</span><span class="pill s5" style="align-self:flex-start;margin-top:4px">'+esc(roleName(prof&&prof.role))+'</span></div>'+
     '<div class="actions" style="margin-top:14px"><button class="btn soft" onclick="changePass()">🔒 Trocar minha senha</button><button class="btn danger" onclick="logout()">⎋ Sair</button></div></div>'+wsPanel()+dadosOficinaPanel()+
     (isDono()?
-    '<div class="panel section-gap"><h2>Criar novo perfil</h2><p class="subtle" style="margin:0 0 12px">Toque no tipo de perfil que você quer criar. Você digita nome, e-mail e uma senha, e a pessoa já pode entrar.</p><div class="list-stack">'+
+    '<div class="panel section-gap"><div class="panel-head"><h2>Adicionar perfil</h2><button class="small-btn" onclick="openUser(\'\')">＋ Adicionar perfil</button></div><p class="subtle" style="margin:0 0 12px">Faça o pré-cadastro com o e-mail da pessoa e uma senha provisória. Ela pode trocar a senha depois em Perfil. Também pode criar a conta sozinha pelo link “Primeiro acesso? Criar conta”. Nesse caso o perfil aparece em “Gerenciar perfis” para você liberar ou não.</p><div class="list-stack">'+
     [['atendimento','Atendimento','Veículos, orçamentos e cadastros. Sem Financeiro e Pagamentos','📋'],['mecanico','Mecânico','Só Processos, Histórico e fotos/diagnóstico dos veículos','🔧'],['gerente','Gerente','Vê e faz tudo, menos Perfis e Assinatura da oficina','👔'],['dono','Dono','Vê e faz tudo, inclusive Financeiro, Perfis e Configurações da oficina','👑']].map(p=>'<div class="list-row click" onclick="openUser(\''+p[0]+'\')"><div class="grow"><b>'+p[3]+' Criar perfil de '+p[1]+'</b><small>'+p[2]+'</small></div><span class="pill s5">＋ Criar</span></div>').join('')+'</div></div>'+
     '<div class="panel section-gap"><div class="panel-head"><h2>Gerenciar perfis</h2><button class="small-btn" onclick="loadUsers()">↻ Atualizar</button></div>'+(userList===null?'<div class="empty">Carregando…</div>':userList.length?userList.map(u=>'<div class="urow"><input value="'+esc(u.name||'')+'" placeholder="Nome da pessoa" onchange="setName(\''+u.id+'\',this.value)" style="font-weight:700"><small>'+esc(u.email||'')+'</small><select '+(prof&&u.id===prof.id?'disabled':'')+' onchange="setRole(\''+u.id+'\',this.value)">'+[['dono','Dono'],['gerente','Gerente'],['atendimento','Atendimento'],['mecanico','Mecânico'],['pendente','Aguardando liberação'],['inativo','Excluir (sem acesso)']].map(r=>'<option value="'+r[0]+'"'+(u.role===r[0]?' selected':'')+'>'+r[1]+'</option>').join('')+'</select></div>').join(''):'<div class="empty">Nenhum usuário.</div>')+'</div>':'');
   }else if(currentPage==='configuracoes'){
@@ -6140,11 +6141,13 @@ async function setRole(id,role){
 let newRole='';
 function openUser(role){
   newRole=role;const n={atendimento:'Atendimento',mecanico:'Mecânico',gerente:'Gerente',dono:'Dono'}[role]||role;
-  $('uTitle').textContent='Criar perfil de '+n;$('uSub').textContent='A pessoa entra no site com este e-mail e senha. Depois ela pode trocar a senha em Perfil.';
+  $('uRoleWrap').style.display=role?'none':'block';$('uRole').value=role||'atendimento';
+  $('uTitle').textContent=role?'Criar perfil de '+n:'Adicionar perfil';$('uSub').textContent='A pessoa entra no site com este e-mail e senha. Depois ela pode trocar a senha em Perfil.';
   ['uName','uEmail','uPass'].forEach(i=>$(i).value='');$('uMsg').textContent='';$('uMsg').className='msg';$('uBtn').disabled=false;$('uBtn').textContent='Criar perfil';
   openModal('userModal');
 }
 async function createUser(){
+  newRole=$('uRole').value||newRole||'atendimento';
   const name=$('uName').value.trim(),email=$('uEmail').value.trim().toLowerCase(),pw=$('uPass').value,m=$('uMsg');
   const err=t=>{m.className='msg';m.textContent=t};
   if(!name){err('Digite o nome da pessoa.');return}
