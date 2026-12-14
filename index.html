@@ -4967,7 +4967,7 @@ function render(){
     (ed?'<div class="panel section-gap"><h2>Identidade da oficina</h2><p class="subtle" style="margin:-6px 0 12px">Logo, banner, dados e aparência, passo a passo.</p><button class="btn primary" onclick="wzOpen()">✨ Abrir assistente de configuração</button></div>':'')+
     
     (ed?'<div class="panel section-gap"><h2>Mensagens prontas do WhatsApp</h2><p class="subtle" style="margin:-6px 0 12px;font-size:12px">Use <b>{cliente}</b> (primeiro nome), <b>{placa}</b>, <b>{modelo}</b>, <b>{valor}</b>, <b>{oficina}</b>; na cobrança também <b>{vencimento}</b>, <b>{descricao}</b> e <b>{pix}</b>; na agenda <b>{data}</b>, <b>{hora}</b>, <b>{servico}</b> e <b>{endereco}</b>. Elas aparecem no botão verde de WhatsApp do veículo.</p>'+ALLT().map(t=>'<div class="field" style="margin-bottom:10px"><label>'+t[1]+'</label><textarea id="wm_'+t[0]+'" rows="3">'+esc(waTpl(t[0]))+'</textarea></div>').join('')+'<div class="actions"><button class="btn primary" onclick="saveMsgs()">Salvar mensagens</button><button class="btn soft" onclick="resetMsgs()">Voltar ao padrão</button></div></div>':'')+
-    '<div class="panel section-gap"><h2>Sistema</h2><div class="list-stack"><div class="list-row"><div><b>Sincronizar agora</b><small>Envia e busca os dados na nuvem</small></div><button class="small-btn" onclick="syncAll()">☁ Sincronizar</button></div><div class="list-row"><div><b>Versão</b><small>ORBE · gestão de oficinas</small></div><span class="money">V3</span></div></div></div>';
+    (ed?'<div class="panel section-gap"><h2>Fazer backup</h2><p class="subtle" style="margin:-6px 0 12px">Gera um arquivo .json com todos os registros da oficina (caminhões, financeiro, equipe, cadastros e configurações). Guarde em lugar seguro.</p><div class="actions"><button class="btn primary" onclick="backupCloud()">💾 Baixar backup agora</button></div></div>'+'<div class="panel section-gap"><h2>Subir backup</h2><p class="subtle" style="margin:-6px 0 12px">Escolha um arquivo .json de backup. Os registros dele são gravados na nuvem; o que não estiver no arquivo continua como está.</p><input type="file" id="bkFile" accept=".json,application/json" style="margin-bottom:10px"><div class="actions"><button class="btn primary" onclick="restoreBackup()">⬆ Subir backup</button></div><p id="bkMsg" class="subtle" style="margin-top:12px"></p></div>':'')+'<div class="panel section-gap"><h2>Sistema</h2><div class="list-stack"><div class="list-row"><div><b>Sincronizar agora</b><small>Envia e busca os dados na nuvem</small></div><button class="small-btn" onclick="syncAll()">☁ Sincronizar</button></div><div class="list-row"><div><b>Versão</b><small>ORBE · gestão de oficinas</small></div><span class="money">V3</span></div></div></div>';
   }else if(currentPage==='editar'){
     const R=shopSet.find(x=>x.id==='layout'),pgs=[];MENU.forEach(g=>g.items.forEach(i=>{if(i[0]!=='editar')pgs.push(i)}));
     h=pageHead('Editar páginas','Escolha uma página para reorganizar, esconder ou adicionar o que quiser.','')+aparenciaPanelHtml()+accentPanelHtml()+brandPanel()+
@@ -5019,6 +5019,35 @@ async function refreshToken(){
     sessSave({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600),user:j.user||sess.user});return true}catch(e){return null}
 }
 async function ensureToken(){if(sess&&sess.expires_at*1000-Date.now()<60000){const ok=await refreshToken();if(ok===false){sessSave(null);showAuth('Sua sessão expirou. Entre de novo.');throw new Error('sessao')}}}
+async function backupCloud(){
+  const m=document.getElementById('bkMsg');
+  if(m)m.textContent='Buscando os dados na nuvem…';
+  try{
+    const all=[];let off=0;
+    for(;;){const r=await sb('/rest/v1/records?select=collection,id,data,updated_at&order=collection.asc,id.asc&limit=1000&offset='+off);if(!r.ok)throw new Error('status '+r.status);const rows=r.json||[];all.push.apply(all,rows);if(rows.length<1000)break;off+=1000;if(off>500000)break}
+    const counts={};all.forEach(function(x){counts[x.collection]=(counts[x.collection]||0)+1});
+    const payload={app:'rds-diesel',kind:'backup-nuvem',v:1,date:new Date().toISOString(),count:all.length,counts:counts,records:all};
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'}));a.download='backup-rds-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
+    if(m)m.textContent='Backup pronto: '+all.length+' registros em '+Object.keys(counts).length+' tipos.';
+  }catch(e){if(m)m.textContent='Não consegui baixar o backup ('+e.message+'). Verifique a conexão e tente de novo.'}
+}
+async function restoreBackup(){
+  const m=document.getElementById('bkMsg'),inp=document.getElementById('bkFile');
+  const f=inp&&inp.files&&inp.files[0];
+  if(!f){if(m)m.textContent='Escolha primeiro um arquivo de backup.';return}
+  let p;
+  try{p=JSON.parse(await f.text())}catch(e){if(m)m.textContent='Esse arquivo não é um backup válido.';return}
+  if(!p||p.app!=='rds-diesel'||!Array.isArray(p.records)){if(m)m.textContent='Esse arquivo não é um backup do RDS Diesel.';return}
+  const rows=p.records.filter(function(x){return x&&x.collection&&x.id!=null&&x.data!=null}).map(function(x){return {collection:x.collection,id:String(x.id),data:x.data}});
+  if(!rows.length){if(m)m.textContent='O backup não tem registros.';return}
+  if(!confirm('Subir '+rows.length+' registros deste backup de '+(p.date?new Date(p.date).toLocaleDateString('pt-BR'):'data desconhecida')+'? Os registros com o mesmo código serão substituídos pelos do arquivo.'))return;
+  try{
+    for(let i=0;i<rows.length;i+=150){if(m)m.textContent='Subindo '+Math.min(i+150,rows.length)+' de '+rows.length+'…';const r=await sb('/rest/v1/records?on_conflict=tenant_id,collection,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:rows.slice(i,i+150)});if(!r.ok)throw new Error('status '+r.status)}
+    if(m)m.textContent='Backup subido: '+rows.length+' registros. Atualizando a tela…';
+    await pull();render();
+    if(m)m.textContent='Backup subido: '+rows.length+' registros.';
+  }catch(e){if(m)m.textContent='Não consegui subir o backup ('+e.message+'). Nada foi removido. Tente de novo.'}
+}
 async function sb(path,opt){
   opt=opt||{};const h=Object.assign({apikey:SB_KEY,'Content-Type':'application/json'},opt.headers||{});
   if(sess&&opt.auth!==false){await ensureToken();h.Authorization='Bearer '+sess.access_token}
