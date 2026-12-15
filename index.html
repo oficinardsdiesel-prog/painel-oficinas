@@ -288,7 +288,11 @@ select.stpill{padding:2px 16px 2px 7px;font-size:10.5px;line-height:1.3;width:11
 </style>
 <style>.msearch{position:relative;padding:0 16px 12px}.mslupa{position:absolute;left:28px;top:50%;transform:translateY(-62%);font-size:15px;pointer-events:none;opacity:.8}.msearch input{width:100%;box-sizing:border-box;padding:12px 14px 12px 40px;border-radius:12px;border:1px solid #3a4a63;background:#1b2535;color:#fff;font-size:15px;outline:none}.msearch input::placeholder{color:#8fa3bf}#msRes .item{margin-bottom:8px}</style>
 <style>#orbeInstall{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:9999;display:none;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#565c66,#3a3f47 50%,#262a31);border:1px solid #4a5059;box-shadow:0 8px 22px rgba(0,0,0,.55);color:#e6e8ec;font:600 14px system-ui,Arial,sans-serif}#orbeInstall.show{display:flex}#orbeInstall span{flex:1;line-height:1.3}#orbeInstall button{border:0;border-radius:10px;padding:10px 14px;font-weight:800;color:#fff;background:linear-gradient(180deg,#c83a3a,#7d1c21);cursor:pointer}#orbeInstall .x{background:transparent;color:#9aa1ab;padding:6px 8px;font-size:18px}</style>
-<style id="fb-css">
+<style id="fb-css">.fin-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none}
+.fin-chips::-webkit-scrollbar{display:none}
+.fin-chip{flex:0 0 auto;border:0;border-radius:999px;padding:9px 15px;font-weight:700;font-size:13px;background:rgba(127,127,127,.15);color:inherit;cursor:pointer}
+.fin-chip.on{background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;box-shadow:0 4px 12px #2563eb55}
+
 /* tema escuro: botoes rapidos iguais e status coloridos */
 html body.dark .qa-b,html body.dark .qa-b.main{background:#2b3341!important;background-image:none!important;color:#fff!important;border:1px solid #3a4456!important;box-shadow:0 2px 0 #0b0e13,0 8px 16px #0006!important;text-shadow:none!important}
 html body.dark .qa-b span,html body.dark .qa-b.main span{color:#fff!important}
@@ -3001,9 +3005,10 @@ const ADMIN_MENU=[
 ];
 const CLIENT_MENU=[
  {g:'Operação',items:[['inicio','⌂','Início'],['cadastro','＋','Cadastro de veículo'],['historico','◷','Histórico'],['agenda','▦','Agenda'],['garantia','🛡','Garantia']]},
- {g:'Gestão',items:[['painel_rede','🏭','Painel das oficinas'],['orcamentos','▤','Orçamentos'],['financeiro','▥','Financeiro'],['gestao','◆','Gestão financeira'],['pagamentos','＄','Pagamentos'],['receber','◈','A receber'],['pecas','⛭','Peças a pagar'],['notas','🧾','Notas fiscais'],['metas','◎','Metas dos mecânicos'],['servicos','🔧','Gestão de serviços'],['catpecas','📦','Estoque de peças']]},
- {g:'Cadastros',items:[['parceiros','⚑','Parceiros/freelancers'],['empresas','🏢','Empresas clientes'],['fornecedores','⛟','Fornecedores'],['mecanicos','♙','Mecânicos']]},
- {g:'Sistema',items:[['usuarios','👤','Perfil'],['assinatura','▣','Plano e cartão'],['configuracoes','⚙','Configurações'],['editar','✎','Editar']]},
+ {g:'Gestão',items:[['orcamentos','▤','Orçamentos'],['financeiro','▥','Financeiro'],['catpecas','📦','Estoque de peças'],['servicos','🔧','Serviços/preço']]},
+ {g:'Cadastros',items:[['parceiros','⚑','Parceiros/freelancers'],['empresas','🏢','Empresas clientes'],['fornecedores','⛟','Fornecedores'],['mecanicos','♙','Equipe']]},
+ {g:'Sistema',items:[['usuarios','👤','Perfil'],['assinatura','▣','Plano e cartão'],['configuracoes','⚙','Configurações'],['editar','✎','Editar'],['painel_rede','★','Painel das oficinas']]},
+ {g:'Financeiro',hide:true,items:[['receber','◈','A receber'],['pagamentos','＄','Contas a pagar'],['pecas','⛭','Peças a pagar'],['gestao','◆','Gestão financeira'],['notas','🧾','Notas fiscais'],['metas','◎','Metas dos mecânicos']]},
  {g:'Ajuda',items:[['indicacao','🎁','Plano de indicação'],['treinamento','🎓','Treinamento'],['suporte','💬','Suporte']]}
 ];
 let MENU=ADMIN_MENU;
@@ -3182,7 +3187,7 @@ function setProcF(k){procF=k;render()}function setQuoF(k){quoF=k;render()}functi
 /* ---------- Navegação / menu ---------- */
 function renderMenu(){
   $('drawer').innerHTML='<div class="dh"><div class="brand">'+esc(brandName())+'<small>MENU · versão 26/11 22:55</small></div><div style="display:flex;gap:8px;align-items:center"><button class="bell" id="bell" onclick="navigate(\'notificacoes\')" aria-label="Notificações">🔔<span class="badge" id="bellN"></span></button><button class="x" onclick="toggleMenu(false)" aria-label="Fechar menu">✕</button></div></div>'+
-  '<div class="msearch"><span class="mslupa" aria-hidden="true">🔍</span><input id="msQ" type="search" placeholder="Pesquisar" autocomplete="off" oninput="msSearch(this.value)" aria-label="Pesquisar"></div><div id="msRes"></div><div id="msGroups">'+menuFor().map(function(g){const open=(g.g in menuOpenG)?menuOpenG[g.g]:g.items.some(function(i){return i[0]===currentPage});return menuSec(g,open)}).join('')+'</div>'+(prof?'<div style="padding:14px 16px;font-size:12px;color:#9fb4d3">'+(prof.id==='demo'?'Modo exemplo':esc(prof.email||'')+' · '+esc(roleName(prof.role)))+'</div>':'')+(false?'<div>'+esc(prof.email||'')+' · '+esc(roleName(prof.role))+'</div>':'')+'<div style="padding:0 16px 14px"><a href="#" onclick="navigate(\'termos\');toggleMenu(false);return false" style="color:#3b82f6;text-decoration:underline;font-size:12px">Termos de uso e privacidade</a></div>';
+  '<div class="msearch"><span class="mslupa" aria-hidden="true">🔍</span><input id="msQ" type="search" placeholder="Pesquisar" autocomplete="off" oninput="msSearch(this.value)" aria-label="Pesquisar"></div><div id="msRes"></div><div id="msGroups">'+menuFor().filter(function(g){return !g.hide}).map(function(g){const open=(g.g in menuOpenG)?menuOpenG[g.g]:g.items.some(function(i){return menuIsActive(i[0])});return menuSec(g,open)}).join('')+'</div>'+(prof?'<div style="padding:14px 16px;font-size:12px;color:#9fb4d3">'+(prof.id==='demo'?'Modo exemplo':esc(prof.email||'')+' · '+esc(roleName(prof.role)))+'</div>':'')+(false?'<div>'+esc(prof.email||'')+' · '+esc(roleName(prof.role))+'</div>':'')+'<div style="padding:0 16px 14px"><a href="#" onclick="navigate(\'termos\');toggleMenu(false);return false" style="color:#3b82f6;text-decoration:underline;font-size:12px">Termos de uso e privacidade</a></div>';
 }
 function msNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}
 function msSearch(v){
@@ -5024,7 +5029,7 @@ function render(){
     '<div class="panel listaAlvo"><h2>Orçamentos</h2>'+(quoF?chip(quoF,"setQuoF('')"):'')+(qlist.length?'<div class="list-stack" id="orcBox">'+qlist.map(q=>'<div class="list-row click" onclick="openQuote(\''+q.id+'\',\'\')"><div class="grow"><b>Nº '+quoteNumber(q)+' · '+esc(q.plate||'')+'</b> <span class="pill '+statusClass(q.status)+'">'+esc(q.status)+'</span><small>'+esc(q.client||'')+' · '+esc(q.date||'')+' · '+q.items.length+' item(ns)</small></div><div class="money pos">'+money(qTotal(q))+'</div></div>').join('')+'</div>':'<div class="empty">Nenhum orçamento ainda. Toque em “Novo orçamento”.</div>')+'</div>';
   }else if(currentPage==='financeiro'){
     h=pageHead('Financeiro',finTab==='avancado'?'Dados, filtros e gráficos para entender o dinheiro da oficina.':'Entradas e saídas da oficina, mês a mês.',(finTab==='avancado'?'<button class="btn primary" onclick="openExpense(\'\')">＋ Novo lançamento</button>':'')+'<button class="btn soft" onclick="reportPDF()">📄 Relatório do período (PDF)</button>')+
-    '<div class="ftabs"><button class="'+(finTab==='basico'?'on':'')+'" onclick="setFinTab(\'basico\')">Básico</button><button class="'+(finTab==='avancado'?'on':'')+'" onclick="setFinTab(\'avancado\')">Avançado</button>'+'</div>'+
+    finChipsHTML()+
     (finTab==='avancado'?finAvancadoHTML():finBasicoHTML());
   }else if(currentPage==='pagamentos'){
     const D=finData(),fe=D.fe,fpaid=fe.filter(e=>e.status==='Pago'),fpend=fe.filter(e=>e.status==='Pendente'),late=fpend.filter(e=>e.due&&e.due<todayISO()).length;
@@ -5060,6 +5065,7 @@ function render(){
   }else if(PAGE_KIND[currentPage]){
     h=regPage(PAGE_KIND[currentPage]);
   }
+  if(FIN_PAGES.indexOf(currentPage)>=0&&allowed('financeiro'))h=finChipsHTML()+h;
   if(netView&&prof&&prof.role==='dono')h='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#1d4ed8;color:#fff;padding:10px 12px;border-radius:12px;margin-bottom:12px"><span>Vendo a oficina: <b>'+esc(netName())+'</b></span><button class="small-btn" onclick="netSwitch(null)">← Voltar ao painel das oficinas</button></div>'+h;
   p.innerHTML=h;
   applyLayout();
@@ -5087,10 +5093,16 @@ const isDono=function(){return !!prof&&prof.role==='dono'};
 const PLAN_PAGES={basico:['inicio','cadastro','historico','garantia','agenda','usuarios','assinatura','configuracoes','editar','servicos'],intermediario:['inicio','cadastro','historico','agenda','usuarios','assinatura','configuracoes','editar','orcamentos','financeiro','pagamentos','receber','pecas','parceiros','fornecedores','empresas','mecanicos','gestao','catpecas','servicos']};
 function planOk(p){if(!ws||!ws.id||ws.is_admin)return true;if(['treinamento','suporte','termos','privacidade'].indexOf(p)>=0)return true;const plan=ws.status==='trial'?'profissional':(ws.plan||'basico');if(plan==='proprio'||plan==='profissional'||plan==='anual')return true;const l=PLAN_PAGES[plan];return !l||l.indexOf(p)>=0}
 function allowed(p){if(p==='assinatura'&&prof&&prof.role==='gerente')return false;if(p==='painel_rede')return !!(prof&&prof.role==='dono'&&netChildren.length);if(p==='notificacoes')return true;if(p==='indicacao')return !!window.indElig;if(p==='admin'||p.indexOf('orbe_')===0)return !!(ws&&ws.is_admin);if(p==='gestao'&&prof&&!isRole('dono'))return false;if(ws&&ws.features&&ws.features[p]===false)return false;if(!planOk(p))return false;if(!prof)return true;const l=ROLE_PAGES[prof.role];return !l||l.indexOf(p)>=0}
+const FIN_PAGES=['receber','pagamentos','gestao','pecas','notas','metas'];
+const FIN_CHIPS=[['basico','Visão geral'],['avancado','Avançado'],['receber','A receber'],['pagamentos','Contas a pagar'],['pecas','Peças a pagar'],['gestao','Gestão financeira'],['notas','Notas fiscais'],['metas','Metas dos mecânicos']];
+function finChipOn(k){return currentPage==='financeiro'?k===finTab:k===currentPage}
+function finChipGo(k){if(k==='basico'||k==='avancado'){finTab=k;if(currentPage==='financeiro')render();else navigate('financeiro')}else navigate(k)}
+function finChipsHTML(){return '<div class="fin-chips">'+FIN_CHIPS.filter(function(c){return c[0]==='basico'||c[0]==='avancado'||allowed(c[0])}).map(function(c){return '<button type="button" class="fin-chip'+(finChipOn(c[0])?' on':'')+'" onclick="finChipGo(\''+c[0]+'\')">'+c[1]+'</button>'}).join('')+'</div>'}
+function menuIsActive(k){return k===currentPage||(k==='financeiro'&&FIN_PAGES.indexOf(currentPage)>=0)}
 let menuOpenG={};
-function menuSec(gr,open){return '<button class="mtopic'+(open?' open':'')+'" aria-expanded="'+(open?'true':'false')+'" onclick="menuToggle(\''+gr.g+'\',this)"><span>'+gr.g+'</span><span class="mcar">'+(open?'▾':'▸')+'</span></button><div class="mgroup" style="display:'+(open?'block':'none')+'">'+gr.items.map(function(i){return '<button class="item'+(i[0]===currentPage?' active':'')+'" onclick="navigate(\''+i[0]+'\')"><span class="ico">'+i[1]+'</span>'+(i[0]==='indicacao'?'<span style="display:block;color:#e11d48;font-weight:800;font-size:10px;letter-spacing:.5px">NOVO</span>':'')+i[2]+'</button>'}).join('')+'</div>'}
+function menuSec(gr,open){return '<button class="mtopic'+(open?' open':'')+'" aria-expanded="'+(open?'true':'false')+'" onclick="menuToggle(\''+gr.g+'\',this)"><span>'+gr.g+'</span><span class="mcar">'+(open?'▾':'▸')+'</span></button><div class="mgroup" style="display:'+(open?'block':'none')+'">'+gr.items.map(function(i){return '<button class="item'+(menuIsActive(i[0])?' active':'')+'" onclick="navigate(\''+i[0]+'\')"><span class="ico">'+i[1]+'</span>'+(i[0]==='indicacao'?'<span style="display:block;color:#e11d48;font-weight:800;font-size:10px;letter-spacing:.5px">NOVO</span>':'')+i[2]+'</button>'}).join('')+'</div>'}
 function menuToggle(g,btn){const open=btn.getAttribute('aria-expanded')!=='true';menuOpenG[g]=open;btn.setAttribute('aria-expanded',open?'true':'false');btn.classList.toggle('open',open);btn.querySelector('.mcar').textContent=open?'▾':'▸';const box=btn.nextElementSibling;if(box)box.style.display=open?'block':'none'}
-function menuFor(){return MENU.map(g=>({g:g.g,items:g.items.filter(i=>allowed(i[0]))})).filter(g=>g.items.length)}
+function menuFor(){return MENU.map(g=>({g:g.g,hide:g.hide,items:g.items.filter(i=>allowed(i[0]))})).filter(g=>g.items.length)}
 function canon(o){if(Array.isArray(o))return '['+o.map(canon).join(',')+']';if(o&&typeof o==='object'){return '{'+Object.keys(o).sort().filter(k=>o[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}'}return JSON.stringify(o===undefined?null:o)}
 function sessLoad(){try{sess=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){sess=null}}
 function sessSave(x){sess=x;try{x?localStorage.setItem(SK,JSON.stringify(x)):localStorage.removeItem(SK)}catch(e){}}
