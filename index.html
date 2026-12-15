@@ -6486,6 +6486,27 @@ function demoCheckNew(){let novo=false;DEMO_NEW.forEach(c=>{if(!COLS[c]||!demoKn
 (function(){const _s=scheduleSync;scheduleSync=function(){if(DEMO)return;return _s.apply(this,arguments)}})();
 (function(){const _sa=syncAll;syncAll=function(){if(DEMO)return;return _sa.apply(this,arguments)}})();
 (function(){const _b=bootAfterLogin;bootAfterLogin=async function(){await demoExit();return _b.apply(this,arguments)}})();
+/* ---------- Banner no modo exemplo: o visitante testa o banner da oficina dele ---------- */
+const DEMO_BN_KEY='orbe_demo_banner';
+function demoBanner(){try{return sessionStorage.getItem(DEMO_BN_KEY)||''}catch(e){return ''}}
+(function(){const _ab=applyBrand;applyBrand=function(){const r=_ab.apply(this,arguments);try{const bn=document.querySelector('.banner');if(!bn)return r;let db=bn.querySelector('.bn-demo');
+  if(!DEMO){if(db)db.remove();return r}
+  const img=demoBanner();if(img){bn.style.backgroundImage='url('+img+')';bn.style.backgroundSize='cover';bn.style.backgroundPosition='center'}
+  bn.style.position='relative';
+  if(!db){db=document.createElement('button');db.type='button';db.className='bn-demo';db.onclick=function(e){e.stopPropagation();brandPick('banner')};bn.appendChild(db)}
+  db.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>';db.title='Trocar banner';db.setAttribute('aria-label','Trocar banner');
+  db.style.cssText='position:absolute;right:8px;bottom:8px;z-index:3;width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:6px;color:#fff;opacity:.75;box-shadow:none;min-width:0;min-height:0;cursor:pointer';
+ }catch(e){}return r}})();
+(function(){const _bp=brandPick;brandPick=function(kind){if(!DEMO)return _bp.apply(this,arguments);
+  if(kind!=='banner'){demoAsk();return}
+  const i=document.createElement('input');i.type='file';i.accept='image/*';
+  i.onchange=async function(){const f=i.files&&i.files[0];if(!f)return;
+    try{const d=(await imgToJpeg(f,1200,400,0.8,'#0c0d10')).d;try{sessionStorage.setItem(DEMO_BN_KEY,d)}catch(e){}applyBrand()}catch(e){alert('Não consegui usar essa imagem. Tente outra foto.')}};
+  i.click()}})();
+/* depois de criar a conta, o banner testado vira o banner da oficina (se ela ainda não tiver um) */
+(function(){const _b=bootAfterLogin;bootAfterLogin=async function(){const r=await _b.apply(this,arguments);try{const d=demoBanner();
+  if(d&&ws&&ws.id&&!ownBrand()&&isRole('dono')&&!(ws.brand&&ws.brand.banner)){const s=await sb('/rest/v1/rpc/my_save_brand',{method:'POST',body:{p_brand:{banner:d}}});if(s.ok){ws.brand=Object.assign({},ws.brand||{},{banner:d});applyBrand()}}
+  if(d&&ws&&ws.id)sessionStorage.removeItem(DEMO_BN_KEY)}catch(e){}return r}})();
 (function(){const _sh=showAuth;showAuth=function(msg,ok,wait){const r=_sh.apply(this,arguments);if(DEMO&&!wait){const bx=document.querySelector('#auth .box');if(bx){const k=document.createElement('button');k.type='button';k.className='lnk';k.textContent='← Voltar para o exemplo';k.onclick=demoBackToApp;k.style.marginTop='10px';bx.appendChild(k)}}return r}})();
 (function(){const _lo=logout;logout=function(){if(DEMO){demoAsk();return}return _lo.apply(this,arguments)}})();
 (function(){const _n=navigate;navigate=function(p){if(DEMO&&['usuarios','assinatura','indicacao','painel_rede'].indexOf(p)>=0){toggleMenu(false);demoAsk();return}return _n.apply(this,arguments)}})();
