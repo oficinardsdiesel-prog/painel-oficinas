@@ -257,6 +257,24 @@ html .qa-b span{font-size:22px!important;line-height:1!important;color:#101216!i
   .av-s img{width:100%;height:100%;object-fit:cover}
   .av-s.big{width:72px;height:72px;flex-basis:72px;font-size:26px}
   .bub-av.ini{color:#fff;font-size:22px;font-weight:800}
+.cr-steps{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x mandatory}
+.cr-step{flex:0 0 170px;scroll-snap-align:start;border:1px solid rgba(127,127,127,.25);border-radius:12px;padding:12px;background:rgba(127,127,127,.06);display:flex;flex-direction:column;gap:6px}
+.cr-num{width:28px;height:28px;border-radius:50%;background:#9c2229;color:#fff;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.cr-step small{opacity:.8;font-size:12px}
+.cr-step em{font-style:normal;font-weight:800;font-size:12px}
+.cr-bar{display:block;height:6px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden}
+.cr-bar u{display:block;height:100%;background:#16865b}
+.rk-chart{display:flex;gap:6px;overflow-x:auto;align-items:flex-end;padding:6px 2px 4px}
+.rk-col{flex:0 0 76px;display:flex;flex-direction:column;align-items:center}
+.rk-track{position:relative;width:60px}
+.rk-fill{position:absolute;bottom:0;left:0;right:0;border-radius:8px 8px 4px 4px;display:block}
+.rk-val{position:absolute;left:-10px;right:-10px;text-align:center;font-weight:800;font-size:12px;white-space:nowrap}
+.rk-face{position:absolute;left:50%;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);background:#e5e7eb}
+.rk-face .rk-av{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:14px;border-radius:50%}
+.rk-face .rk-av img{width:100%;height:100%;object-fit:cover}
+.rk-name{font-size:12px;margin-top:6px;text-align:center;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-sub{font-size:11px;opacity:.75}
+
 .bub-w{position:relative;flex:0 0 54px;width:54px;height:54px}
 .bub-co{position:absolute;right:-9px;bottom:-9px;width:36px;height:36px;border-radius:50%;background:transparent;border:0;box-shadow:0 1px 4px rgba(0,0,0,.5);overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:1}
 .bub-co img{width:100%;height:100%;object-fit:cover}
@@ -3361,8 +3379,8 @@ const REG={
  mechanics:{photo:1,page:'mecanicos',title:'Mecânicos',one:'mecânico',btn:'＋ Cadastrar mecânico',
   desc:'Cadastre a equipe e associe cada profissional aos veículos em que trabalhou.',
   get:()=>mechanics,set:v=>{mechanics=v},
-  fields:[{k:'name',l:'Nome *',req:1,ph:'Ex.: Mecânico A'},{k:'phone',l:'Telefone',tel:1},{k:'goal',l:'Meta de mão de obra por mês (R$)',num:1,money:1,dono:1,ph:'Ex.: 10000'},{k:'salary',l:'Salário / custo mensal do mecânico (R$)',num:1,money:1,dono:1,ph:'Ex.: 3500'},{k:'hours',l:'Horas de trabalho por mês',num:1,dono:1,ph:'176'},{k:'notes',l:'Especialidade / observações',area:1}],
-  sub:i=>[i.phone].filter(Boolean).join(' · ')}
+  fields:[{k:'name',l:'Nome *',req:1,ph:'Ex.: Mecânico A'},{k:'phone',l:'Telefone',tel:1},{k:'goal',l:'Meta de mão de obra por mês (R$)',num:1,money:1,dono:1,ph:'Ex.: 10000'},{k:'salary',l:'Salário / custo mensal do mecânico (R$)',num:1,money:1,dono:1,ph:'Ex.: 3500'},{k:'hours',l:'Horas de trabalho por mês',num:1,dono:1,ph:'176'},{k:'notes',l:'Especialidade / observações',area:1},{k:'role',l:'Função na empresa',sel:['','Recepção','Atendente','Financeiro','RH','Contabilidade','Bombista','Ajudante de mecânico','Mecânico auxiliar','Mecânico','Mecânico sênior','Encarregado','Mecânico sócio','Outro']},{k:'admission',l:'Data de entrada na oficina',date:1}],
+  sub:i=>[i.role,i.phone].filter(Boolean).join(' · ')}
 };
 REG.clients={photo:1,page:'empresas',title:'Empresas clientes',one:'empresa',btn:'＋ Cadastrar empresa',
   desc:'Empresas que levam caminhões para a oficina. Cadastre a empresa e escolha-a no cadastro de cada caminhão.',
@@ -3417,11 +3435,75 @@ function regListHTML(kind){
       '<button class="small-btn red" onclick="deleteReg(\''+kind+'\',\''+i.id+'\')">Excluir</button></div></div>';
   }).join('')+'</div>';
 }
+const CAREER=[
+ {n:'Ajudante de mecânico',min:0,prodMin:0,req:'Entrada na equipe. Aprende com os mecânicos e cuida da organização da oficina.'},
+ {n:'Mecânico auxiliar',min:6,prodMin:3000,req:'Faz serviços simples com supervisão.'},
+ {n:'Mecânico',min:12,prodMin:5000,req:'Executa serviços completos sem supervisão.'},
+ {n:'Mecânico sênior',min:24,prodMin:8000,req:'Resolve diagnósticos difíceis e orienta os outros.'},
+ {n:'Encarregado',min:36,prodMin:10000,req:'Organiza a equipe e cuida da qualidade dos serviços.'},
+ {n:'Mecânico sócio',min:48,prodMin:12000,req:'Escolhido pelo dono. Tempo e produção são só o mínimo.',owner:1}
+];
+function careerIdx(m){return CAREER.findIndex(c=>c.n===m.role)}
+function monthsSince(iso){if(!iso)return null;const d=new Date(iso+'T12:00:00'),n=new Date();if(isNaN(d))return null;let m=(n.getFullYear()-d.getFullYear())*12+(n.getMonth()-d.getMonth());if(n.getDate()<d.getDate())m--;return Math.max(0,m)}
+function labAvg3(id){const now=new Date();let tot=0;for(let k=0;k<3;k++){const d=new Date(now.getFullYear(),now.getMonth()-k,1),ym=d.getFullYear()+'-'+pad2(d.getMonth()+1);quotes.forEach(q=>{if(q.status==='Aprovado'&&String(quoteDate(q)||'').slice(0,7)===ym&&qMechIds(q).indexOf(id)>=0)tot+=mecShare(q,id)})}return tot/3}
+function careerStatus(m){
+  const i=careerIdx(m);if(i<0)return null;
+  if(i>=CAREER.length-1)return {i:i,done:true};
+  const next=CAREER[i+1],mon=monthsSince(m.admission),avg=labAvg3(m.id);
+  const okT=mon!==null&&mon>=next.min,okP=avg>=next.prodMin;
+  return {i:i,next:next,mon:mon,avg:avg,okT:okT,okP:okP,ready:okT&&okP};
+}
+function promoteMec(id){
+  const m=mechanics.find(x=>x.id===id),s=m&&careerStatus(m);
+  if(!s||s.done||!s.ready)return;
+  if(!confirm('Mudar '+m.name+' de '+CAREER[s.i].n+' para '+s.next.n+'?'))return;
+  m.role=s.next.n;persist();render();
+}
+function careerHTML(){
+  const steps=CAREER.map((c,i)=>{const n=mechanics.filter(m=>careerIdx(m)===i).length;
+    const need=i===0?'Entrada na equipe':c.min+' meses de casa e '+money(c.prodMin)+'/mês de mão de obra'+(c.owner?' + decisão do dono':'');
+    return '<div class="cr-step"><span class="cr-num">'+(i+1)+'</span><b>'+esc(c.n)+'</b><small>'+esc(c.req)+'</small><small><b>Para chegar:</b> '+need+'</small><em>'+n+' pessoa(s)</em></div>'}).join('');
+  const team=mechanics.filter(m=>careerIdx(m)>=0).sort((a,b)=>careerIdx(b)-careerIdx(a)||String(a.name).localeCompare(String(b.name),'pt-BR'));
+  const rows=team.map(m=>{const s=careerStatus(m),i=careerIdx(m);
+    if(s.done)return '<div class="list-row" style="flex-direction:column;align-items:stretch;gap:6px"><div style="display:flex;gap:10px;align-items:center">'+avatarHTML(m,'av-s')+'<div class="grow"><b>'+esc(m.name)+'</b><small>'+esc(CAREER[i].n)+' · etapa final</small></div></div></div>';
+    const pT=s.mon===null?0:Math.min(100,s.mon/s.next.min*100),pP=s.next.prodMin?Math.min(100,s.avg/s.next.prodMin*100):100;
+    const miss=[];if(s.mon===null)miss.push('informe a data de entrada');else if(!s.okT)miss.push('faltam '+(s.next.min-s.mon)+' mês(es) de casa');if(!s.okP)miss.push('faltam '+money(s.next.prodMin-s.avg)+'/mês de produção');
+    const info=s.ready?(s.next.owner?'Cumpre os requisitos. Subir é decisão do dono.':'Pronto para subir.'):'Para '+esc(s.next.n)+': '+miss.join(' · ');
+    return '<div class="list-row" style="flex-direction:column;align-items:stretch;gap:6px"><div style="display:flex;gap:10px;align-items:center">'+avatarHTML(m,'av-s')+'<div class="grow"><b>'+esc(m.name)+'</b><small>'+esc(CAREER[i].n)+' → '+esc(s.next.n)+'</small></div></div>'+
+      '<small>Tempo de casa: '+(s.mon===null?'sem data de entrada':s.mon+' de '+s.next.min+' meses')+' · Produção (últimos 3 meses): '+money(s.avg)+'/mês de '+money(s.next.prodMin)+'</small>'+
+      '<span class="cr-bar"><u style="width:'+pT.toFixed(0)+'%"></u></span><span class="cr-bar"><u style="width:'+pP.toFixed(0)+'%;background:#2563eb"></u></span><small>'+info+'</small>'+
+      (s.ready?'<button class="small-btn" style="align-self:flex-start" onclick="promoteMec(\''+m.id+'\')">Promover para '+esc(s.next.n)+'</button>':'')+'</div>';}).join('');
+  return '<div class="panel section-gap"><h2>Plano de carreira</h2><p class="subtle" style="margin:-6px 0 12px">Da entrada até mecânico sócio. Cada etapa tem tempo de casa e produção mínima. O app mostra quem está pronto, mas a promoção só acontece quando você confirma.</p><div class="cr-steps">'+steps+'</div></div>'+
+   '<div class="panel section-gap"><h2>Progresso da equipe</h2><p class="subtle" style="margin:-6px 0 12px">Só quem tem uma função do plano aparece aqui. A barra azul é a produção, a vermelha é o tempo de casa.</p>'+(team.length?'<div class="list-stack">'+rows+'</div>':'<div class="empty">Escolha a função de cada pessoa (ex.: Ajudante de mecânico) no cadastro para acompanhar a carreira.</div>')+'</div>';
+}
+function mecShare(q,id){const k=qMechIds(q).length||1;return q.items.filter(i=>i.type==='Mão de obra').reduce((y,i)=>y+i.qty*i.price,0)/k}
+const RK_COLORS=['#e4572e','#29b6f6','#ffca28','#66bb6a','#ab47bc','#ff7043','#26c6da','#ec407a','#8d6e63','#7e57c2','#d4e157','#5c6bc0'];
+function rkColor(id){const i=mechanics.findIndex(m=>m.id===id);return RK_COLORS[(i<0?0:i)%RK_COLORS.length]}
+function mechRankHTML(){
+  const fq=quotes.filter(q=>q.status==='Aprovado');
+  const rows=mechStats(fq).filter(r=>r.id&&mechanics.some(m=>m.id===r.id)).sort((a,b)=>b.labor-a.labor||String(a.name).localeCompare(String(b.name),'pt-BR'));
+  if(!rows.length)return '<div class="panel section-gap"><h2>Ranking dos funcionários</h2><div class="empty">Quando um orçamento aprovado tiver mecânico, o ranking aparece aqui.</div></div>';
+  const total=rows.reduce((x,r)=>x+r.labor,0);
+  const maxL=Math.max.apply(null,rows.map(r=>r.labor).concat([1]));
+  const H=190;
+  const cols=rows.map((r,i)=>{const m=mechanics.find(x=>x.id===r.id)||{name:r.name};
+    const goal=Number(m.goal)||0,ref=goal>0?goal:maxL;
+    const pct=Math.max(0,Math.min(100,ref?r.labor/ref*100:0));
+    const h=Math.max(22,Math.round(pct/100*H));
+    const sub=goal>0?Math.round(r.labor/goal*100)+'% da meta':(total?Math.round(r.labor/total*100)+'% do total':'');
+    return '<div class="rk-col"><div class="rk-track" style="height:'+(H+60)+'px">'+
+      '<span class="rk-val" style="bottom:'+(h+34)+'px">'+money(r.labor)+'</span>'+
+      '<i class="rk-fill" style="height:'+h+'px;background:'+rkColor(r.id)+'"></i>'+
+      '<span class="rk-face" style="bottom:'+(h-22)+'px">'+avatarHTML(m,'rk-av')+'</span></div>'+
+      '<b class="rk-name">'+(i+1)+'º '+esc(r.name)+'</b><small class="rk-sub">'+sub+'</small></div>';
+  }).join('');
+  return '<div class="panel section-gap"><h2>Ranking dos funcionários</h2><p class="subtle" style="margin:-6px 0 12px">Mão de obra dos orçamentos aprovados. Cada barra sobe conforme o funcionário chega na meta dele. Sem meta, a referência é o maior valor.</p><div class="rk-chart">'+cols+'</div></div>';
+}
 function regPage(kind){
   const cfg=REG[kind];
   const btns=kind==='catpecas'?estToggleHTML():'<button class="btn primary" onclick="openReg(\''+kind+'\',\'\')">'+cfg.btn+'</button>';
   if(kind==='catpecas'&&estVisao==='painel')return pageHead(cfg.title,cfg.desc,btns)+estPainelBody();
-  return pageHead(cfg.title,cfg.desc,btns)+
+  return pageHead(cfg.title,cfg.desc,btns)+(kind==='mechanics'?mechRankHTML()+careerHTML():'')+
     '<div class="panel"><div class="panel-head"><h2>'+cfg.title+' cadastrados ('+cfg.get().length+')</h2></div>'+
     regSearchHTML(kind)+'<div id="regList">'+regListHTML(kind)+'</div></div>';
 }
@@ -3480,6 +3562,7 @@ function openReg(kind,id){
     const v=item?item[f.k]||'':'',cls='field'+(f.area||f.full?' full':'');
     let inp;
     if(f.sel)inp='<select id="rf_'+f.k+'">'+f.sel.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')+'</select>';
+    else if(f.date)inp='<input type="date" id="rf_'+f.k+'" value="'+esc(v)+'">';
     else if(f.area)inp='<textarea id="rf_'+f.k+'">'+esc(v)+'</textarea>';
     else inp='<input id="rf_'+f.k+'" value="'+esc(f.money?mstr(v):v)+'" placeholder="'+esc(f.ph||'')+'"'+(f.tel?' inputmode="tel"':'')+(f.money?' inputmode="decimal" class="money"':f.num?' inputmode="numeric"':'')+'>';
     return '<div class="'+cls+'"><label>'+f.l+'</label>'+inp+'</div>';
