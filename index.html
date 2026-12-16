@@ -31,6 +31,10 @@ body.dark input,body.dark select,body.dark textarea{background:#07090c!important
 body.dark .soft{background:#262b33!important;background-image:none!important;color:#f1f3f6!important;border:1px solid #3a4150!important}
 body.dark .cap,body.dark .subtle,body.dark .hint,body.dark small{color:#9aa4b2!important}
 body.dark h1,body.dark h2,body.dark h3,body.dark b{color:#e6e8ec}
+body.dark button:not(.primary):not(.danger):not(.bn-chg):not(.red){background:#262b33!important;background-image:none!important;color:#f1f3f6!important;border:1px solid #3a4150!important;box-shadow:0 2px 0 #0b0e13!important;text-shadow:none!important}
+body.dark button:not(.primary):not(.danger):not(.bn-chg) b,body.dark button:not(.primary):not(.danger):not(.bn-chg) span{color:#f1f3f6!important}
+body.dark button:not(.primary):not(.danger):not(.bn-chg) small{color:#aab3c0!important}
+body.dark .quick{background:#1c2129!important}
 .banner[data-empty="1"]{aspect-ratio:auto;height:120px;background:linear-gradient(135deg,#0b1f4d,#1d4ed8)!important;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .banner[data-empty="1"]::after{content:"＋  Adicionar banner da sua oficina";color:#fff;font-weight:800;font-size:14px;letter-spacing:.3px;border:2px dashed #ffffff99;border-radius:14px;padding:10px 16px}
 .top{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#6b7480 0%,#2e343c 28%,#171a1f 55%,#2a3038 85%,#4b5360 100%);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;box-shadow:0 3px 14px #0006;border-bottom:2px solid var(--accent)}.top .tabs{order:-1}.top .brandbtn{margin-left:auto;text-align:right}.top .tabs button{background:linear-gradient(180deg,#f4f6f9,#b7bfc9 55%,#8a93a0);border:1px solid #e8ecf1;color:#101216;text-shadow:0 1px 0 #ffffff99;box-shadow:0 2px 8px #0009}.syncb{order:1}
@@ -5061,7 +5065,7 @@ function render(){
   }else if(currentPage==='configuracoes'){
     const sh=shop(),pf=PREF,ed=isRole('dono');
     const opt=(k,list)=>'<div class="optrow">'+list.map(o=>'<button class="'+(pf[k]===o[0]?'on':'')+'" onclick="setPref(\''+k+'\',\''+o[0]+'\')">'+o[1]+'</button>').join('')+'</div>';
-    h=pageHead('Configurações','Pequenos ajustes do sistema.','')+
+    h=pageHead('Configurações','Pequenos ajustes do sistema.','')+installPanelHTML()+
     (ed?'<div class="panel section-gap"><h2>Identidade da oficina</h2><p class="subtle" style="margin:-6px 0 12px">Logo, banner, dados e aparência, passo a passo.</p><button class="btn primary" onclick="wzOpen()">✨ Abrir assistente de configuração</button></div>':'')+
     
     (ed?backupPanel():'')+
@@ -5219,6 +5223,14 @@ function hexToHsv(hex){const n=parseInt(hex.slice(1),16);const r=((n>>16)&255)/2
 function accShow(hex){accPick=hex;const kn=document.getElementById('accKnob');if(kn)kn.style.background=hex;const pv=document.getElementById('accPrev');if(pv){pv.style.background=hex;pv.style.boxShadow='0 0 14px '+hex}const hx=document.getElementById('accHex');if(hx)hx.textContent=hex}
 function accBright(v){accV=Math.max(0,Math.min(100,+v))/100;accShow(hsvToHex(accHS[0],accHS[1],accV))}
 function accGray(hex){const hs=hexToHsv(hex);accHS=[hs[0],hs[1]];accV=hs[2];accShow(hex);const sl=document.getElementById('accBri');if(sl)sl.value=Math.round(accV*100)}
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstall=e});
+window.addEventListener('appinstalled',function(){deferredInstall=null;document.querySelectorAll('.inst-panel').forEach(function(x){x.style.display='none'})});
+function isInstalled(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true}
+function installPanelHTML(){if(isInstalled())return '';return '<div class="panel section-gap inst-panel"><div class="panel-head"><h2>Instalar o app</h2></div><p class="subtle" style="font-size:12px;margin:0 0 12px">Instale o ORBE na tela inicial para abrir como aplicativo.</p><button id="instBtn" class="btn primary" onclick="installApp()">📲 Instalar o app</button></div>'}
+function installApp(){if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.then(function(){deferredInstall=null});return}
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  alert(ios?'No iPhone: toque em Compartilhar (quadrado com seta) e depois em "Adicionar à Tela de Início".':'No Chrome ou no Brave: toque no menu (⋮) do navegador e depois em "Instalar app" ou "Adicionar à tela inicial".')}
 function accentPanelHtml(){if(!ws||!ws.id||!isRole('dono'))return '';const cur=(ws&&ws.brand&&ws.brand.accent)||'';const c=cur||ACC_DEFAULT;{const hs=hexToHsv(c);accHS=[hs[0],hs[1]];accV=hs[2]}
   return '<div class="panel section-gap"><div class="panel-head"><h2>Cor da oficina</h2></div>'+
   '<button class="btn primary" onclick="accToggle()">Definir cor da oficina</button>'+
