@@ -5712,10 +5712,10 @@ function admOficinasPanel(S){
   const rowsHTML=list.length?'<div class="list-stack">'+list.map(r=>{
     const t=r.t,i=r.i,last=i.last?fmtDate(String(i.last.paid_at).slice(0,10))+' ('+money(i.last.amount)+')':'nenhum';
     return '<div class="list-row click" onclick="admEditOpen(\''+t.id+'\')" style="flex-direction:column;align-items:stretch;gap:6px">'+
-      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(t.name)+(t.is_test?' <span class="pill" style="background:#f59e0b;color:#000">TESTE</span>':'')+'</b><span class="pill '+i.cls+'">'+esc(i.label)+'</span></div>'+
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(t.shop_name||t.name)+(t.is_test?' <span class="pill" style="background:#f59e0b;color:#000">TESTE</span>':'')+'</b><span class="pill '+i.cls+'">'+esc(i.label)+'</span></div>'+
       '<small>Plano: '+esc(i.plan||'-')+' · Mensalidade: '+money(i.fee)+' · Vence dia '+i.day+'</small>'+
       '<small>Último pagamento: '+last+' · '+t.users+' usuário(s) · '+t.rec+' registros</small>'+
-      '<small>Débito automático: '+subLabel(t.id)+'</small><small>Convite: <b>'+esc(t.invite_code)+'</b> · criada em '+fmtDate(String(t.created_at).slice(0,10))+'</small>'+
+      '<small>Débito automático: '+subLabel(t.id)+'</small><small>ID da oficina: <b style="letter-spacing:1px">'+esc(t.shop_number||'sem ID')+'</b> · Convite: <b>'+esc(t.invite_code)+'</b> · criada em '+fmtDate(String(t.created_at).slice(0,10))+'</small>'+
       '<div class="actions" onclick="event.stopPropagation()"><button class="small-btn" onclick="admPersonOpen(\''+t.id+'\')">👁 Visualizar loja</button><button class="small-btn" onclick="admPayOpen(\''+t.id+'\')">💰 Pagamento</button>'+(t.plan==='proprio'?'':'<button class="small-btn red" onclick="admDeleteRow(\''+t.id+'\')">🗑 Excluir</button>')+'<button class="small-btn" onclick="admSet(\''+t.id+'\',\'active\')">Ativar</button>'+
       (t.status==='blocked'?'':'<button class="small-btn'+(billOf(t.id).lifetime?' life-on':'')+'" onclick="admLifeToggle(\''+t.id+'\')">'+(billOf(t.id).lifetime?'✓ Vitalício':'Vitalício')+'</button><button class="small-btn" onclick="admTrialOpen(\''+t.id+'\')">Teste grátis</button><button class="small-btn red" onclick="admSet(\''+t.id+'\',\'blocked\')">Bloquear</button>')+'</div></div>';
   }).join('')+'</div>':'<div class="empty">Nenhuma oficina neste filtro.</div>';
