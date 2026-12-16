@@ -356,7 +356,7 @@ body.dark select.stpill.stR{background:#7e22ce!important}
 .fb-out{background:#ef4444}.fb-in{background:#16a34a}
 </style>
 </head>
-<body><script>(function(){try{var b=localStorage.getItem('orbe_splash');if(!b)return;var d=document.createElement('div');d.id='orbeSplash';d.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;background-size:cover;background-position:center;background-repeat:no-repeat;transition:opacity .45s ease';d.style.backgroundImage='url('+b+')';document.documentElement.appendChild(d);window.__splashStart=Date.now();setTimeout(function(){hideSplash()},6000)}catch(e){}})();</script>
+<body><script>(function(){try{var b=localStorage.getItem('orbe_splash_v')||localStorage.getItem('orbe_splash');if(!b)return;var d=document.createElement('div');d.id='orbeSplash';d.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;background-size:cover;background-position:center;background-repeat:no-repeat;transition:opacity .45s ease';d.style.backgroundImage='url('+b+')';document.documentElement.appendChild(d);window.__splashStart=Date.now();setTimeout(function(){hideSplash()},6000)}catch(e){}})();</script>
 <aside class="drawer" id="drawer"></aside><script>
 window.addEventListener('error',function(e){
   var b=document.getElementById('errBanner');
@@ -5195,13 +5195,37 @@ function applyBrand(){applyAccent(ws&&ws.brand&&ws.brand.accent);try{const own=o
   if(bn){let cb=bn.querySelector('.bn-chg');if(!own||(!DEMO&&ws&&ws.id&&isRole('dono'))){bn.style.position='relative';if(!cb){cb=document.createElement('button');cb.type='button';cb.className='small-btn bn-chg';cb.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>';cb.title='Trocar banner';cb.setAttribute('aria-label','Trocar banner');cb.style.cssText='position:absolute;right:8px;bottom:8px;z-index:2;width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:6px;color:#fff;opacity:.75;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;min-width:0;min-height:0';cb.onclick=function(e){e.stopPropagation();brandPick('banner')};bn.appendChild(cb)}}else if(cb)cb.remove()}
   if(bb){if(own){const nm=(r&&r.name)?String(r.name).trim():'';bb.innerHTML=nm?esc(nm)+'<small>GESTÃO DE OFICINAS</small>':'ORBE<small>GESTÃO DE OFICINAS</small>'}else{const r2=shopSet.find(x=>x.id==='shop')||{};bb.innerHTML=esc(String(r2.name||(ws&&ws.name)||'Oficina').trim())}}
   installIdentity()}catch(e){}}
-async function brandPick(kind){
+const BSPEC={
+ banner:{w:1100,h:467,t:'Banner da tela inicial',n:'Foto na horizontal. Aparece no topo da tela inicial.',ex:[2200,934,0.82,'#0c0d10',true],key:'banner'},
+ bannerV:{w:1080,h:1920,t:'Banner vertical (abertura do app)',n:'Foto na vertical. Ocupa a tela inteira do celular quando o app abre.',ex:[1080,1920,0.85,'#0c0d10',true],key:'bannerV'},
+ logo:{w:512,h:512,t:'Logo',n:'Quadrada. Aparece nas telas e no cabeçalho dos PDFs.',ex:[512,512,0.9,'#ffffff',true],key:'logo'}};
+function brandPick(kind){
+  const S=BSPEC[kind]||BSPEC.banner;
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:99990;background:rgba(5,8,14,.72);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+  const vert=S.h>S.w;
+  const prev=vert?'height:56vh;width:auto;aspect-ratio:'+S.w+'/'+S.h:'width:min(80vw,340px);aspect-ratio:'+S.w+'/'+S.h;
+  ov.innerHTML='<div style="background:#fff!important;color:#172338!important;border-radius:16px;padding:20px;max-width:420px;width:100%;box-sizing:border-box;text-align:center;max-height:94vh;overflow:auto">'+
+    '<div style="font-size:18px;font-weight:700;margin-bottom:4px">'+S.t+'</div>'+
+    '<div style="font-size:13px;color:#475569;margin-bottom:12px">'+S.n+'</div>'+
+    '<div style="font-size:15px;font-weight:700;color:#1d4ed8;margin-bottom:10px">Tamanho certo: '+S.w+' × '+S.h+' px</div>'+
+    '<div style="margin:0 auto;'+prev+';background:#e2e8f0;border:2px dashed #1d4ed8;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#1d4ed8;font-size:14px;font-weight:700;box-sizing:border-box">'+S.w+' × '+S.h+'</div>'+
+    '<p style="font-size:12px;color:#64748b;margin:12px 0 14px">A foto entra inteira, sem cortar. Se a proporção for diferente, sobra uma faixa nas bordas.</p>'+
+    '<button type="button" id="bgGo" style="width:100%;padding:12px;margin-bottom:8px;border:0;border-radius:10px;background:#1d4ed8!important;color:#fff!important;font-weight:700">Escolher imagem</button>'+
+    '<button type="button" id="bgNo" style="width:100%;padding:10px;border:0;border-radius:10px;background:#e2e8f0!important;color:#172338!important">Cancelar</button></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#bgNo').onclick=function(){ov.remove()};
+  ov.querySelector('#bgGo').onclick=function(){ov.remove();brandFile(kind)};
+}
+function brandFile(kind){
+  const S=BSPEC[kind]||BSPEC.banner;
   const i=document.createElement('input');i.type='file';i.accept='image/*';
   i.onchange=async function(){const f=i.files&&i.files[0];if(!f)return;
     try{
-      const pb=kind==='logo'?{logo:await imgToJpeg(f,400,200,0.9,'#ffffff')}:{banner:(await imgToJpeg(f,2200,934,0.82,'#0c0d10',true)).d};
+      const r=await imgToJpeg(f,S.ex[0],S.ex[1],S.ex[2],S.ex[3],S.ex[4]);
+      const pb={};pb[S.key]=(S.key==='logo')?r:r.d;
       if(ws&&ws.id){const s=await sb('/rest/v1/rpc/my_save_brand',{method:'POST',body:{p_brand:pb}});if(!s.ok)throw new Error('save');ws.brand=Object.assign({},ws.brand||{},pb)}
-      else{const r=shopSet.find(x=>x.id==='shop')||{id:'shop'};const o=Object.assign({},r,{id:'shop'});Object.assign(o,pb);shopSet=shopSet.filter(x=>x.id!=='shop').concat([o]);persist()}
+      else{const rr=shopSet.find(x=>x.id==='shop')||{id:'shop'};const o=Object.assign({},rr,{id:'shop'});Object.assign(o,pb);shopSet=shopSet.filter(x=>x.id!=='shop').concat([o]);persist()}
       applyBrand();render();
     }catch(e){alert('Não consegui salvar a imagem. Tente outra foto ou tente de novo.')}
   };
@@ -5271,7 +5295,7 @@ function brandPanel(){if(!ws||!ws.id||!isRole('dono'))return '';const b=ws.brand
   '<label class="subtle" style="font-size:12px">Nome da oficina (aparece no cabeçalho)</label><div class="actions" style="margin:6px 0 14px"><input id="brName" value="'+esc(r.name||'')+'" placeholder="Ex.: Oficina do João" style="flex:1;min-width:0"><button class="small-btn" onclick="saveShopName()">Salvar nome</button></div>'+
   '<p class="subtle" style="font-size:12px;margin:0 0 8px">Banner: imagem comprida (1100 x 467 px). Aparece na tela inicial e na abertura do app.</p>'+
   '<div style="width:100%;aspect-ratio:1100/467;background:#0c0d10'+(bd?' url('+bd+') center/contain no-repeat':'')+';border-radius:12px;border:1px dashed #94a3b8;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:13px;margin-bottom:10px;box-sizing:border-box">'+(bd?'':'Sem banner ainda')+'</div>'+
-  '<div class="actions"><button class="small-btn" onclick="brandPick(\'banner\')">🖼 Trocar banner</button><button class="small-btn" onclick="brandPick(\'logo\')">🏷 Trocar logo</button></div>'+(b.logo&&b.logo.d?'<img src="'+b.logo.d+'" alt="Logo" style="max-height:70px;margin-top:12px;background:#fff;border-radius:8px;padding:6px">':'')+'</div>'}
+  '<div class="actions"><button class="small-btn" onclick="brandPick(\'banner\')">🖼 Banner da tela inicial</button><button class="small-btn" onclick="brandPick(\'bannerV\')">📱 Banner vertical (abertura)</button><button class="small-btn" onclick="brandPick(\'logo\')">🏷 Logo</button></div>'+(b.logo?'<img src="'+(typeof b.logo==='string'?b.logo:b.logo.d)+'" alt="Logo" style="max-height:70px;margin-top:12px;background:#fff;border-radius:8px;padding:6px">':'')+'</div>'}
 async function saveShopName(){const n=(document.getElementById('brName').value||'').trim();if(n.length<2){alert('Digite o nome da oficina.');return}const r=shopSet.find(x=>x.id==='shop')||{id:'shop'};shopSet=shopSet.filter(x=>x.id!=='shop').concat([Object.assign({},r,{id:'shop',name:n})]);persist();applyBrand();render();alert('Nome salvo!')}
 function copyCode(){try{navigator.clipboard.writeText(ws.invite_code);alert('Código copiado: '+ws.invite_code)}catch(e){prompt('Copie o código:',ws.invite_code)}}
 function showOnboard(msg){const a=$('auth');a.style.display='flex';
@@ -5318,7 +5342,7 @@ let wz=null;
 function wzOpen(){const r=shopSet.find(x=>x.id==='shop')||{};wz={step:0,name:r.name||(ws&&ws.name)||'',phone:r.phone||'',cnpj:r.cnpj||'',addr:r.addr||'',pix:r.pix||'',logo:r.logo||null,banner:r.banner||''};wzRender()}
 function wzCollect(){if(!wz||wz.step!==1)return;[['wName','name'],['wPhone','phone'],['wCnpj','cnpj'],['wAddr','addr'],['wPix','pix']].forEach(function(f){const e=$(f[0]);if(e)wz[f[1]]=e.value})}
 async function wzPick(input,kind){const f=input.files&&input.files[0];input.value='';if(!f)return;
-  try{if(kind==='logo')wz.logo=await imgToJpeg(f,400,200,0.9,'#ffffff');else wz.banner=(await imgToJpeg(f,2200,934,0.82,'#0c0d10',true)).d;wzRender()}catch(e){wzRender('Não consegui ler essa imagem. Tente outra foto.')}}
+  try{if(kind==='logo')wz.logo=await imgToJpeg(f,512,512,0.9,'#ffffff',true);else wz.banner=(await imgToJpeg(f,2200,934,0.82,'#0c0d10',true)).d;wzRender()}catch(e){wzRender('Não consegui ler essa imagem. Tente outra foto.')}}
 function wzGo(d){wzCollect();if(d>0&&wz.step===1&&(wz.name||'').trim().length<2){wzRender('Digite o nome da oficina.');return}wz.step=Math.max(0,Math.min(7,wz.step+d));wzRender()}
 function wzClose(){wz=null;const a=$('auth');a.style.display='none';a.innerHTML=''}
 function wzFinish(){wzCollect();const r=shopSet.find(x=>x.id==='shop')||{id:'shop'};
@@ -5482,7 +5506,7 @@ function personFeatureOn(p){return !(admPer&&admPer.features&&admPer.features[p]
 function admPersonToggle(p){admPer.features=admPer.features||{};if(personFeatureOn(p))admPer.features[p]=false;else delete admPer.features[p];render()}
 function admPersonImg(kind){const i=document.createElement('input');i.type='file';i.accept='image/*';
   i.onchange=async function(){const f=i.files&&i.files[0];if(!f)return;
-    try{admPer.brand=admPer.brand||{};if(kind==='logo')admPer.brand.logo=await imgToJpeg(f,400,200,0.9,'#ffffff');else admPer.brand.banner=(await imgToJpeg(f,2200,934,0.82,'#0c0d10',true)).d;render()}
+    try{admPer.brand=admPer.brand||{};if(kind==='logo')admPer.brand.logo=await imgToJpeg(f,512,512,0.9,'#ffffff',true);else admPer.brand.banner=(await imgToJpeg(f,2200,934,0.82,'#0c0d10',true)).d;render()}
     catch(e){alert('Não consegui ler essa imagem. Tente outra foto.')}};
   i.click()}
 function admPersonClear(kind){admPer.brand=admPer.brand||{};delete admPer.brand[kind];render()}
@@ -6677,14 +6701,14 @@ function brandStep(ov,done){
     '<div style="font-size:14px;margin:14px 0 6px">Banner (imagem comprida)</div>'+
     '<div id="nwBanner" style="width:100%;aspect-ratio:1100/467;box-sizing:border-box;background:#131a2e center/contain no-repeat;border:1px dashed #475569;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#94a3b8;cursor:pointer">Toque para escolher o banner</div>'+
     '<div style="font-size:14px;margin:14px 0 6px">Logo</div>'+
-    '<div id="nwLogo" style="width:160px;height:120px;box-sizing:border-box;background:#131a2e center/contain no-repeat;border:1px dashed #475569;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#94a3b8;cursor:pointer;text-align:center;font-size:13px">Toque para escolher a logo</div>'+
+    '<div id="nwLogo" style="width:120px;height:120px;box-sizing:border-box;background:#131a2e center/contain no-repeat;border:1px dashed #475569;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#94a3b8;cursor:pointer;text-align:center;font-size:13px">Toque para escolher a logo</div>'+
     '<button id="nwOk" type="button" style="margin-top:22px;width:100%;padding:14px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-size:16px;font-weight:700;cursor:pointer">Continuar</button>'+
     '<button id="nwSkip" type="button" style="margin-top:10px;width:100%;padding:12px;border-radius:12px;border:1px solid #334155;background:transparent;color:#94a3b8;font-size:15px;cursor:pointer">Pular por enquanto</button></div>';
   const chooser=function(kind,box){
     const i=document.createElement('input');i.type='file';i.accept='image/*';
     i.onchange=async function(){const f=i.files&&i.files[0];if(!f)return;
       try{
-        const d=kind==='logo'?await imgToJpeg(f,400,200,0.9,'#ffffff'):await imgToJpeg(f,2200,934,0.82,'#0c0d10',true);
+        const d=kind==='logo'?await imgToJpeg(f,512,512,0.9,'#ffffff',true):await imgToJpeg(f,2200,934,0.82,'#0c0d10',true);
         const pb=kind==='logo'?{logo:d.d}:{banner:d.d};
         if(ws&&ws.id){const s=await sb('/rest/v1/rpc/my_save_brand',{method:'POST',body:{p_brand:pb}});if(!s.ok)throw new Error('save');ws.brand=Object.assign({},ws.brand||{},pb)}
         else{const r=shopSet.find(x=>x.id==='shop')||{id:'shop'};const o=Object.assign({},r,{id:'shop'});Object.assign(o,pb);shopSet=shopSet.filter(x=>x.id!=='shop').concat([o]);persist()}
@@ -6701,7 +6725,7 @@ function brandStep(ov,done){
 }
 
 function hideSplash(){var d=document.getElementById('orbeSplash');if(!d||d.dataset.t)return;d.dataset.t='1';var wait=Math.max(0,1800-(Date.now()-(window.__splashStart||0)));setTimeout(function(){d.style.opacity='0';setTimeout(function(){d.remove()},460)},wait)}
-(function(){var _ab=applyBrand;applyBrand=function(){var r=_ab.apply(this,arguments);try{var b=(ws&&ws.brand&&ws.brand.banner)||((shopSet.find(function(x){return x.id==='shop'})||{}).banner);if(b)localStorage.setItem('orbe_splash',b);else localStorage.removeItem('orbe_splash')}catch(e){}return r}})();
+(function(){var _ab=applyBrand;applyBrand=function(){var r=_ab.apply(this,arguments);try{var sh=shopSet.find(function(x){return x.id==='shop'})||{};var b=(ws&&ws.brand&&ws.brand.banner)||sh.banner;var bv=(ws&&ws.brand&&ws.brand.bannerV)||sh.bannerV;if(b)localStorage.setItem('orbe_splash',b);else localStorage.removeItem('orbe_splash');if(bv)localStorage.setItem('orbe_splash_v',bv);else localStorage.removeItem('orbe_splash_v')}catch(e){}return r}})();
 (function(){var _rd=render;render=function(){var r=_rd.apply(this,arguments);try{hideSplash()}catch(e){}return r}})();
 </script>
 </body>
