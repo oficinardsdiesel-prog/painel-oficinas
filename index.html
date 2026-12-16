@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+[Resource from github at repo://oficinardsdiesel-prog/painel-oficinas/sha/5ecd806c1be2221f0dcd13fe3a2c0cbe1e9ae227/contents/index.html] <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -6527,7 +6527,7 @@ document.addEventListener('change',function(e){if(DEMO&&e.target&&e.target.tagNa
 async function boot(){
   sessLoad();
   if(await handleRecoveryHash())return;
-  if(!sess){startDemo();return}
+  if(!sess){if(location.pathname.indexOf('/admin')===0){showAuth();return}startDemo();return}
   await bootAfterLogin();
 }
 try{history.replaceState({p:'inicio'},'')}catch(e){}
