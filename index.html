@@ -4942,16 +4942,21 @@ async function exportAll(){
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);setTimeout(render,300);
 }
 function lastBackup(){try{return localStorage.getItem('rds_lastbackup_v1')||''}catch(e){return ''}}
+/* backup da nuvem (formato records): converte para o formato local antes de importar */
+function fromCloudBackup(d){
+  const by=c=>d.records.filter(x=>x&&x.collection===c).map(x=>x.data);
+  return {app:'rds-diesel',trucks:by('trucks'),expenses:by('expenses'),mechanics:by('mechanics'),events:by('events'),partners:by('partners'),suppliers:by('suppliers'),quotes:by('quotes'),recv:by('recv'),agenda:by('agenda'),parts:by('parts'),invoices:by('invoices'),settings:by('settings'),catpecas:by('catpecas'),servicos:by('servicos'),photos:[]};
+}
 function importAll(input){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
   const r=new FileReader();
   r.onload=async()=>{
     try{
-      const d=JSON.parse(r.result);if(d.app!=='rds-diesel')throw new Error('Esse arquivo não é um backup do sistema RDS Diesel.');
+      let d=JSON.parse(r.result);if(Array.isArray(d.records))d=fromCloudBackup(d);if(d.app!=='rds-diesel')throw new Error('Esse arquivo não é um backup do sistema RDS Diesel.');
       if(!confirm('Importar o backup vai SUBSTITUIR todos os dados deste aparelho. Continuar?'))return;
       trucks=d.trucks||[];expenses=d.expenses||[];mechanics=d.mechanics||[];events=d.events||[];partners=d.partners||[];suppliers=d.suppliers||[];quotes=d.quotes||[];if(Array.isArray(d.settings))shopSet=d.settings;recv=d.recv||[];agenda=d.agenda||[];parts=d.parts||[];invoices=d.invoices||[];if(Array.isArray(d.catpecas))catPecas=d.catpecas;if(Array.isArray(d.servicos))catServ=d.servicos;
       try{await dbClear();for(const p of d.photos||[])await dbPut(p)}catch(e){}
-      persist();alert('Backup importado.');render();
+      persist();try{await syncAll()}catch(e){}alert('Backup importado.');render();
     }catch(e){alert(e.message||'Não foi possível ler esse arquivo.')}
   };
   r.readAsText(f);
@@ -5058,7 +5063,6 @@ function render(){
     h=pageHead('Configurações','Pequenos ajustes do sistema.','')+
     (ed?'<div class="panel section-gap"><h2>Identidade da oficina</h2><p class="subtle" style="margin:-6px 0 12px">Logo, banner, dados e aparência, passo a passo.</p><button class="btn primary" onclick="wzOpen()">✨ Abrir assistente de configuração</button></div>':'')+
     
-    (ed?'<div class="panel section-gap"><h2>Mensagens prontas do WhatsApp</h2><p class="subtle" style="margin:-6px 0 12px;font-size:12px">Use <b>{cliente}</b> (primeiro nome), <b>{placa}</b>, <b>{modelo}</b>, <b>{valor}</b>, <b>{oficina}</b>; na cobrança também <b>{vencimento}</b>, <b>{descricao}</b> e <b>{pix}</b>; na agenda <b>{data}</b>, <b>{hora}</b>, <b>{servico}</b> e <b>{endereco}</b>. Elas aparecem no botão verde de WhatsApp do veículo.</p>'+ALLT().map(t=>'<div class="field" style="margin-bottom:10px"><label>'+t[1]+'</label><textarea id="wm_'+t[0]+'" rows="3">'+esc(waTpl(t[0]))+'</textarea></div>').join('')+'<div class="actions"><button class="btn primary" onclick="saveMsgs()">Salvar mensagens</button><button class="btn soft" onclick="resetMsgs()">Voltar ao padrão</button></div></div>':'')+
     (ed?backupPanel():'')+
     '<div class="panel section-gap"><h2>Sistema</h2><div class="list-stack"><div class="list-row"><div><b>Sincronizar agora</b><small>Envia e busca os dados na nuvem</small></div><button class="small-btn" onclick="syncAll()">☁ Sincronizar</button></div><div class="list-row"><div><b>Versão</b><small>ORBE · gestão de oficinas</small></div><span class="money">V3</span></div></div></div>';
   }else if(currentPage==='editar'){
