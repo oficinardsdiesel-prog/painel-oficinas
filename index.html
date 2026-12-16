@@ -152,7 +152,7 @@ textarea{min-height:78px;resize:vertical}
 .qa{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-bottom:18px}.qa-b{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--blue);font-weight:800;font-size:13px;line-height:1.2;text-align:center;cursor:pointer;box-shadow:0 2px 8px #0a1f4414}.qa-b span{font-size:30px;line-height:1;font-weight:700}.qa-b.main{background:var(--blue);border-color:var(--blue);color:#fff}
 .qa{grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-template-columns:repeat(3,minmax(0,1fr))}
 @keyframes lphold{0%{box-shadow:0 0 0 0 #2563eb00}100%{box-shadow:0 0 0 6px #2563ebcc}}
-.lp-hold{animation:lphold 3s linear forwards;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lp-hold{animation:lphold 1.3s linear forwards;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .lp-src{opacity:.3;outline:2px dashed var(--blue)}
 .lp-ghost{position:fixed;z-index:70;pointer-events:none;margin:0!important;box-shadow:0 14px 34px #0007!important;opacity:.95;transform:scale(1.04);animation:none!important}
 #trash{display:none;position:fixed;left:50%;bottom:26px;width:78px;height:78px;margin-left:-39px;border-radius:50%;background:#bd4545;color:#fff;font-size:36px;align-items:center;justify-content:center;z-index:65;box-shadow:0 10px 26px #0006;transition:transform .12s}
@@ -3899,14 +3899,14 @@ function addBtn(){
 function addNote(){const t=$('aNoteTitle').value.trim(),x=$('aNoteText').value.trim();if(!t&&!x){alert('Escreva o título ou o texto.');return}
   layEnsure(currentPage).custom.push({id:'c'+uid(),type:'note',label:t||'Aviso',text:x});persist();closeModal('addModal');render()}
 function addNum(){const v=$('aNumSrc').value,n=NUMSRC.find(x=>x[0]===v);layEnsure(currentPage).custom.push({id:'c'+uid(),type:'num',src:v,label:n?n[1]:v});persist();closeModal('addModal');render()}
-/* segurar 3 segundos e arrastar */
+/* segurar 1,3 segundo e arrastar */
 function lpStart(x,y,t,fromHandle){
   if(!isRole('dono')||LP||!t||!t.closest)return;
   const el=t.closest('[data-bk]');if(!el||!$('page').contains(el))return;
   if(t.closest('input,textarea,select,label,.ed-x'))return;
   if(editMode&&!fromHandle)return;
   LP={el:el,sx:x,sy:y,x:x,y:y,on:false,tm:null,last:0,hot:false};
-  if(fromHandle)lpActivate();else{el.classList.add('lp-hold');LP.tm=setTimeout(lpActivate,3000)}
+  if(fromHandle)lpActivate();else{el.classList.add('lp-hold');LP.tm=setTimeout(lpActivate,1300)}
 }
 function lpActivate(){
   if(!LP)return;const el=LP.el;LP.on=true;LP.tm=null;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
@@ -5076,8 +5076,8 @@ function render(){
     '<div class="panel section-gap"><h2>Sistema</h2><div class="list-stack"><div class="list-row"><div><b>Sincronizar agora</b><small>Envia e busca os dados na nuvem</small></div><button class="small-btn" onclick="syncAll()">☁ Sincronizar</button></div><div class="list-row"><div><b>Versão</b><small>ORBE · gestão de oficinas</small></div><span class="money">V3</span></div></div></div>';
   }else if(currentPage==='editar'){
     const R=shopSet.find(x=>x.id==='layout'),pgs=[];MENU.forEach(g=>g.items.forEach(i=>{if(i[0]!=='editar')pgs.push(i)}));
-    h=pageHead('Editar páginas','Escolha uma página para reorganizar, esconder ou adicionar o que quiser.','')+aparenciaPanelHtml()+accentPanelHtml()+brandPanel()+
-    '<div class="notice"><b>Dica:</b> em qualquer página, <b>segure um bloco por 3 segundos</b> para arrastar e soltar onde quiser, ou jogar na lixeira que aparece embaixo.</div>'+
+    h=pageHead('Editar páginas','Escolha uma página para reorganizar, esconder ou adicionar o que quiser.','')+brandPanel()+aparenciaPanelHtml()+accentPanelHtml()+
+    '<div class="notice"><b>Dica:</b> em qualquer página, <b>segure um bloco por 1,3 segundo</b> para arrastar e soltar onde quiser, ou jogar na lixeira que aparece embaixo.</div>'+
     '<div class="panel section-gap"><h2>Páginas</h2><div class="list-stack">'+pgs.map(i=>{const L=R&&R.pages&&R.pages[i[0]],nh=L&&L.hidden?Object.keys(L.hidden).length:0,nc=L&&L.custom?L.custom.length:0;
       return '<div class="list-row click" onclick="startEdit(\''+i[0]+'\')"><div class="grow"><b>'+i[1]+' '+i[2]+'</b><small>'+(nh||nc?[nh&&nh+' escondido(s)',nc&&nc+' adicionado(s)'].filter(Boolean).join(' · '):'Do jeito original')+'</small></div><span class="pill s5">✎ Editar</span></div>'}).join('')+'</div></div>'+
     '<div class="panel section-gap"><h2>Voltar ao original</h2><p class="subtle" style="margin:0 0 10px;font-size:12px">Desfaz toda a organização das páginas (posições, blocos escondidos e adicionados). Os dados do sistema não são apagados.</p><button class="btn danger" onclick="layReset()">Desfazer toda a organização</button></div>';
@@ -5193,7 +5193,7 @@ function applyBrand(){applyAccent(ws&&ws.brand&&ws.brand.accent);try{const own=o
     else if(!own){bn.style.display='';bn.style.backgroundImage='';bn.setAttribute('data-empty','1');bn.onclick=function(){brandPick('banner')}}
     else{bn.style.backgroundImage='';bn.style.backgroundSize='';bn.style.display='';bn.removeAttribute('data-empty');bn.onclick=null}}
   if(bn){let cb=bn.querySelector('.bn-chg');if(!own||(!DEMO&&ws&&ws.id&&isRole('dono'))){bn.style.position='relative';if(!cb){cb=document.createElement('button');cb.type='button';cb.className='small-btn bn-chg';cb.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>';cb.title='Trocar banner';cb.setAttribute('aria-label','Trocar banner');cb.style.cssText='position:absolute;right:8px;bottom:8px;z-index:2;width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:6px;color:#fff;opacity:.75;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;min-width:0;min-height:0';cb.onclick=function(e){e.stopPropagation();brandPick('banner')};bn.appendChild(cb)}}else if(cb)cb.remove()}
-  if(bb){if(own){const nm=(ws&&ws.status==='trial'&&r&&r.name)?String(r.name).trim():'';bb.innerHTML=nm?esc(nm)+'<small>GESTÃO DE OFICINAS</small>':'ORBE<small>GESTÃO DE OFICINAS</small>'}else{const r2=shopSet.find(x=>x.id==='shop')||{};bb.innerHTML=esc(String(r2.name||(ws&&ws.name)||'Oficina').trim())}}
+  if(bb){if(own){const nm=(r&&r.name)?String(r.name).trim():'';bb.innerHTML=nm?esc(nm)+'<small>GESTÃO DE OFICINAS</small>':'ORBE<small>GESTÃO DE OFICINAS</small>'}else{const r2=shopSet.find(x=>x.id==='shop')||{};bb.innerHTML=esc(String(r2.name||(ws&&ws.name)||'Oficina').trim())}}
   installIdentity()}catch(e){}}
 async function brandPick(kind){
   const i=document.createElement('input');i.type='file';i.accept='image/*';
@@ -5266,7 +5266,13 @@ async function accSave(reset){
   const val=reset?'':accPick;
   if(ws&&ws.id){const s=await sb('/rest/v1/rpc/my_save_brand',{method:'POST',body:{p_brand:{accent:val}}});if(!s.ok){alert('Não consegui salvar a cor. Tente de novo.');return}ws.brand=Object.assign({},ws.brand||{},{accent:val})}
   accPick=null;applyAccent(val);render();alert(reset?'Cor padrão restaurada.':'Cor salva!');}
-function brandPanel(){if(!ws||!ws.id||!isRole('dono'))return '';const b=ws.brand||{};return '<div class="panel section-gap"><h2>Banner e logo</h2><p class="subtle" style="font-size:12px;margin:0 0 10px">O banner aparece na tela inicial. A logo aparece em todos os PDFs do app.</p><div class="actions"><button class="small-btn" onclick="brandPick(\'banner\')">🖼 Trocar banner</button><button class="small-btn" onclick="brandPick(\'logo\')">🏷 Trocar logo</button></div>'+(b.logo&&b.logo.d?'<img src="'+b.logo.d+'" alt="Logo" style="max-height:70px;margin-top:12px;background:#fff;border-radius:8px;padding:6px">':'')+'</div>'}
+function brandPanel(){if(!ws||!ws.id||!isRole('dono'))return '';const b=ws.brand||{};const r=shopSet.find(x=>x.id==='shop')||{};const bd=b.banner||r.banner||'';
+  return '<div class="panel section-gap"><h2>Nome, banner e logo</h2>'+
+  '<label class="subtle" style="font-size:12px">Nome da oficina (aparece no cabeçalho)</label><div class="actions" style="margin:6px 0 14px"><input id="brName" value="'+esc(r.name||'')+'" placeholder="Ex.: Oficina do João" style="flex:1;min-width:0"><button class="small-btn" onclick="saveShopName()">Salvar nome</button></div>'+
+  '<p class="subtle" style="font-size:12px;margin:0 0 8px">Banner: imagem comprida (1100 x 467 px). Aparece na tela inicial e na abertura do app.</p>'+
+  '<div style="width:100%;aspect-ratio:1100/467;background:#0c0d10'+(bd?' url('+bd+') center/contain no-repeat':'')+';border-radius:12px;border:1px dashed #94a3b8;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:13px;margin-bottom:10px;box-sizing:border-box">'+(bd?'':'Sem banner ainda')+'</div>'+
+  '<div class="actions"><button class="small-btn" onclick="brandPick(\'banner\')">🖼 Trocar banner</button><button class="small-btn" onclick="brandPick(\'logo\')">🏷 Trocar logo</button></div>'+(b.logo&&b.logo.d?'<img src="'+b.logo.d+'" alt="Logo" style="max-height:70px;margin-top:12px;background:#fff;border-radius:8px;padding:6px">':'')+'</div>'}
+async function saveShopName(){const n=(document.getElementById('brName').value||'').trim();if(n.length<2){alert('Digite o nome da oficina.');return}const r=shopSet.find(x=>x.id==='shop')||{id:'shop'};shopSet=shopSet.filter(x=>x.id!=='shop').concat([Object.assign({},r,{id:'shop',name:n})]);persist();applyBrand();render();alert('Nome salvo!')}
 function copyCode(){try{navigator.clipboard.writeText(ws.invite_code);alert('Código copiado: '+ws.invite_code)}catch(e){prompt('Copie o código:',ws.invite_code)}}
 function showOnboard(msg){const a=$('auth');a.style.display='flex';
   a.innerHTML='<div class="box"><div class="brandl">GESTÃO DE OFICINAS</div><h1>Primeiros passos</h1><p class="subtle" style="margin:0 0 12px">Sua conta foi criada. Escolha uma opção:</p>'+
