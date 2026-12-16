@@ -5171,7 +5171,7 @@ async function loadProfile(){
 }
 let ws=null;
 async function loadWs(){const r=await sb('/rest/v1/rpc/my_workshop',{method:'POST',body:{}});ws=r.ok&&r.json?(r.json.id?r.json:{id:null}):null;if(ws&&ws.id){const c=await sb('/rest/v1/rpc/my_custom',{method:'POST',body:{}});if(c.ok&&c.json){ws.brand=c.json.brand||{};ws.features=c.json.features||{}}}return ws}
-function ownBrand(){return !ws||!ws.id||ws.plan==='proprio'}
+function ownBrand(){if(!ws||!ws.id||ws.plan==='proprio')return true;if(ws.status==='trial'&&!(ws.brand&&ws.brand.banner)&&!((shopSet.find(x=>x.id==='shop')||{}).banner))return true;return false}
 function brandName(){if(ownBrand())return 'ORBE';const r=shopSet.find(x=>x.id==='shop')||{};return String(r.name||(ws&&ws.name)||'Oficina').trim()}
 function applyBrand(){applyAccent(ws&&ws.brand&&ws.brand.accent);try{const own=ownBrand(),bn=document.querySelector('.banner'),bb=document.querySelector('.brandbtn'),r=shopSet.find(x=>x.id==='shop'),bd=(ws&&ws.brand&&ws.brand.banner)||(r&&r.banner);
   if(bn){if(bd){bn.style.display='';bn.style.backgroundImage='url('+bd+')';bn.style.backgroundSize='cover';bn.style.backgroundPosition='center';bn.removeAttribute('data-empty');bn.onclick=null}
@@ -5262,7 +5262,7 @@ async function installIdentityOld(){
     const t=document.querySelector('meta[name=apple-mobile-web-app-title]');if(t)t.content=name;document.title=name+' | Gestão da Oficina'
   }catch(e){}}
 /* assistente de configuração */
-function setupNote(){const r=shopSet.find(x=>x.id==='shop');if(ws&&ws.brand&&ws.brand.banner&&ws.brand.logo)return '';if(!ws||!ws.id||ws.plan==='proprio'||!isRole('dono')||(r&&r.setupDone))return '';
+function setupNote(){const r=shopSet.find(x=>x.id==='shop');if(ws&&ws.brand&&ws.brand.banner&&ws.brand.logo)return '';if(!ws||!ws.id||ws.plan==='proprio'||ws.status==='trial'||!isRole('dono')||(r&&r.setupDone))return '';
   let hidden=false;try{hidden=localStorage.getItem('orbe_setup_hide')==='1'}catch(e){}
   const hasLogo=!!(r&&r.logo&&r.logo.d),hasBanner=!!(r&&r.banner);
   if(hidden||(hasLogo&&hasBanner))return '';
@@ -6109,7 +6109,7 @@ async function bootAfterLogin(){
   try{await netLoad()}catch(e){netLoaded=true}
   if(netView&&!netChildren.some(function(c){return c.id===netView})){syncedSave({});netResetLocal();netView=null;try{localStorage.removeItem('orbe_net_view')}catch(e){}}
   try{await syncAll(true)}catch(e){}
-  if(prof&&prof.role==='dono'&&!(ws&&ws.is_admin)){try{await segWizard()}catch(e){}}
+  if(prof&&prof.role==='dono'&&!(ws&&ws.is_admin)){try{await nameWizard()}catch(e){}}
   a.style.display='none';a.innerHTML='';
   MENU=(ws&&ws.is_admin)?ADMIN_MENU:CLIENT_MENU;
   currentPage=(ws&&ws.is_admin)?'admin':'inicio';
@@ -6600,12 +6600,34 @@ setInterval(function(){if(currentPage==='orbe_tempo'&&ws&&ws.is_admin&&!tempoBus
 function nameBanner(){
   let b=document.getElementById('nameBanner');
   const r=(typeof shopSet!=='undefined'&&shopSet.find(x=>x.id==='shop'))||{};
-  const show=!DEMO&&!!(ws&&ws.id&&!ws.is_admin&&ws.name==='Minha oficina'&&!r.name&&isRole('dono'));
+  const show=false&&!DEMO&&!!(ws&&ws.id&&!ws.is_admin&&ws.name==='Minha oficina'&&!r.name&&isRole('dono'));
   if(!show){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='nameBanner';
     b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:9000;background:#1d4ed8;color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px';
     b.innerHTML='<span>Dê um nome à sua oficina para o painel sair personalizado.</span><button type="button" style="background:#fff;color:#1d4ed8;border:0;border-radius:10px;padding:8px 12px;font-weight:700;white-space:nowrap" onclick="wzOpen()">Dar nome</button>';
     document.body.appendChild(b)}
+}
+</script>
+<script>
+function nameWizard(){
+  return new Promise(resolve=>{
+    const cur=(shopSet.find(x=>x.id==='shop'))||{};
+    if(cur.name)return resolve();
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;background:#0b1020;z-index:99999;overflow:auto;padding:24px 18px;color:#fff';
+    ov.innerHTML='<div style="max-width:520px;margin:0 auto;padding-top:40px"><div style="font-size:12px;letter-spacing:2px;color:#94a3b8">ORBE · PRIMEIRO ACESSO</div>'+
+      '<h1 style="font-size:24px;margin:10px 0 4px">Qual é o nome da sua oficina?</h1><p style="color:#94a3b8;margin:0 0 14px">O painel já sai com o nome dela.</p>'+
+      '<input id="nwName" placeholder="Ex.: Oficina do João" style="width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #334155;background:#131a2e;color:#fff;font-size:16px">'+
+      '<button id="nwBtn" type="button" style="margin-top:14px;width:100%;padding:14px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-size:16px;font-weight:700;cursor:pointer">Continuar</button></div>';
+    document.body.appendChild(ov);
+    const inp=ov.querySelector('#nwName');inp.focus();
+    ov.querySelector('#nwBtn').onclick=()=>{
+      const n=(inp.value||'').trim();
+      if(n.length<2){alert('Digite o nome da oficina.');return}
+      const o=Object.assign({},cur,{id:'shop',name:n});
+      shopSet=shopSet.filter(x=>x.id!=='shop').concat([o]);persist();ov.remove();resolve();
+    };
+  });
 }
 </script>
 </body>
