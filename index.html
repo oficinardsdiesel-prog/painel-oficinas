@@ -5030,8 +5030,9 @@ function render(){
     '<div class="panel"><h2>Como funciona</h2><p class="subtle" style="font-size:12px">Ao salvar, o veículo entra na lista de Processos e a entrada fica no histórico. Tire fotos do painel (luzes de injeção e avisos), da frente, da traseira e dos vidros para constar o que já estava quebrado.</p><button class="btn primary" onclick="openNewTruck()">＋ Cadastrar veículo</button></div>'+
     '<div class="panel section-gap"><h2 id="cadTit">'+(cadQ?'Resultados':'Últimos cadastros')+'</h2><div id="cadRes">'+cadBody(cadQ)+'</div></div>';
   }else if(currentPage==='historico'){
-    h=    '<div class="msearch" style="margin:0 0 12px"><span class="mslupa" aria-hidden="true">🔍</span><input id="histQ" type="search" placeholder="Pesquisar placa, cliente, modelo, serviço ou nome" autocomplete="off" value="'+esc(histQ)+'" oninput="histSearch(this.value)"></div>'+
-    pageHead('Histórico de veículos','Consulte os veículos que já passaram pela oficina, as movimentações e os cadastros excluídos.','<button class="btn soft" onclick="maintOpen(\'\')">Histórico de manutenção</button><button class="btn soft" onclick="orcHistOpen(\'\')">Histórico de orçamentos</button>')+
+    h=pageHead('Histórico de veículos','Consulte os veículos que já passaram pela oficina, as movimentações e os cadastros excluídos.','')+
+    '<div class="msearch" style="margin:0 0 12px"><span class="mslupa" aria-hidden="true">🔍</span><input id="histQ" type="search" placeholder="Pesquisar placa, nome do dono do caminhão ou empresa" autocomplete="off" value="'+esc(histQ)+'" oninput="histSearch(this.value)"></div>'+
+    '<div class="actions" style="margin:0 0 14px"><button class="btn soft" onclick="maintOpen(\'\')">Histórico de manutenção</button><button class="btn soft" onclick="orcHistOpen(\'\')">Histórico de orçamentos</button></div>'+
     '<div id="histRes">'+histBody(histQ)+'</div>';
   }else if(currentPage==='orcamentos'){
     const appr=quotes.filter(q=>q.status==='Aprovado'),qlist=quoF?quotes.filter(q=>q.status===quoF):quotes;
@@ -5190,7 +5191,7 @@ async function brandPick(kind){
   const i=document.createElement('input');i.type='file';i.accept='image/*';
   i.onchange=async function(){const f=i.files&&i.files[0];if(!f)return;
     try{
-      const pb=kind==='logo'?{logo:await imgToJpeg(f,400,200,0.9,'#ffffff')}:{banner:(await imgToJpeg(f,1200,400,0.8,'#0c0d10')).d};
+      const pb=kind==='logo'?{logo:await imgToJpeg(f,400,200,0.9,'#ffffff')}:{banner:(await imgToJpeg(f,2200,934,0.82,'#0c0d10',true)).d};
       if(ws&&ws.id){const s=await sb('/rest/v1/rpc/my_save_brand',{method:'POST',body:{p_brand:pb}});if(!s.ok)throw new Error('save');ws.brand=Object.assign({},ws.brand||{},pb)}
       else{const r=shopSet.find(x=>x.id==='shop')||{id:'shop'};const o=Object.assign({},r,{id:'shop'});Object.assign(o,pb);shopSet=shopSet.filter(x=>x.id!=='shop').concat([o]);persist()}
       applyBrand();render();
@@ -5277,16 +5278,17 @@ function setupNote(){const r=shopSet.find(x=>x.id==='shop');if(ws&&ws.brand&&ws.
   return '<div class="panel section-gap"><div class="panel-head"><h2>Personalize seu app</h2></div><p class="subtle" style="font-size:12px;margin:0 0 10px">Adicione a logo e o banner da sua oficina. Você pode trocar quando quiser.</p>'+
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+tile('logo',r&&r.logo&&r.logo.d,'Logo da oficina')+tile('banner',r&&r.banner,'Banner da oficina')+'</div>'+
     '<div class="actions" style="margin-top:10px"><button class="small-btn" onclick="setupHide()">Depois</button></div></div>'}
-function imgToJpeg(file,maxW,maxH,q,bg){return new Promise(function(res,rej){const fr=new FileReader();fr.onerror=function(){rej(new Error('leitura'))};
+function imgToJpeg(file,maxW,maxH,q,bg,box){return new Promise(function(res,rej){const fr=new FileReader();fr.onerror=function(){rej(new Error('leitura'))};
   fr.onload=function(){const im=new Image();im.onerror=function(){rej(new Error('imagem'))};
     im.onload=function(){let w=im.width,h=im.height;const k=Math.min(1,maxW/w,maxH/h);w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));
+      if(box){const c=document.createElement('canvas');c.width=maxW;c.height=maxH;const x=c.getContext('2d');x.fillStyle=bg||'#ffffff';x.fillRect(0,0,maxW,maxH);const sc=Math.min(maxW/im.width,maxH/im.height),dw=im.width*sc,dh=im.height*sc;x.imageSmoothingQuality='high';x.drawImage(im,(maxW-dw)/2,(maxH-dh)/2,dw,dh);return res({d:c.toDataURL('image/jpeg',q),w:maxW,h:maxH})}
       const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg||'#ffffff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);res({d:c.toDataURL('image/jpeg',q),w:w,h:h})};
     im.src=fr.result};fr.readAsDataURL(file)})}
 let wz=null;
 function wzOpen(){const r=shopSet.find(x=>x.id==='shop')||{};wz={step:0,name:r.name||(ws&&ws.name)||'',phone:r.phone||'',cnpj:r.cnpj||'',addr:r.addr||'',pix:r.pix||'',logo:r.logo||null,banner:r.banner||''};wzRender()}
 function wzCollect(){if(!wz||wz.step!==1)return;[['wName','name'],['wPhone','phone'],['wCnpj','cnpj'],['wAddr','addr'],['wPix','pix']].forEach(function(f){const e=$(f[0]);if(e)wz[f[1]]=e.value})}
 async function wzPick(input,kind){const f=input.files&&input.files[0];input.value='';if(!f)return;
-  try{if(kind==='logo')wz.logo=await imgToJpeg(f,400,200,0.9,'#ffffff');else wz.banner=(await imgToJpeg(f,1200,400,0.8,'#0c0d10')).d;wzRender()}catch(e){wzRender('Não consegui ler essa imagem. Tente outra foto.')}}
+  try{if(kind==='logo')wz.logo=await imgToJpeg(f,400,200,0.9,'#ffffff');else wz.banner=(await imgToJpeg(f,2200,934,0.82,'#0c0d10',true)).d;wzRender()}catch(e){wzRender('Não consegui ler essa imagem. Tente outra foto.')}}
 function wzGo(d){wzCollect();if(d>0&&wz.step===1&&(wz.name||'').trim().length<2){wzRender('Digite o nome da oficina.');return}wz.step=Math.max(0,Math.min(7,wz.step+d));wzRender()}
 function wzClose(){wz=null;const a=$('auth');a.style.display='none';a.innerHTML=''}
 function wzFinish(){wzCollect();const r=shopSet.find(x=>x.id==='shop')||{id:'shop'};
@@ -5450,7 +5452,7 @@ function personFeatureOn(p){return !(admPer&&admPer.features&&admPer.features[p]
 function admPersonToggle(p){admPer.features=admPer.features||{};if(personFeatureOn(p))admPer.features[p]=false;else delete admPer.features[p];render()}
 function admPersonImg(kind){const i=document.createElement('input');i.type='file';i.accept='image/*';
   i.onchange=async function(){const f=i.files&&i.files[0];if(!f)return;
-    try{admPer.brand=admPer.brand||{};if(kind==='logo')admPer.brand.logo=await imgToJpeg(f,400,200,0.9,'#ffffff');else admPer.brand.banner=(await imgToJpeg(f,1200,400,0.8,'#0c0d10')).d;render()}
+    try{admPer.brand=admPer.brand||{};if(kind==='logo')admPer.brand.logo=await imgToJpeg(f,400,200,0.9,'#ffffff');else admPer.brand.banner=(await imgToJpeg(f,2200,934,0.82,'#0c0d10',true)).d;render()}
     catch(e){alert('Não consegui ler essa imagem. Tente outra foto.')}};
   i.click()}
 function admPersonClear(kind){admPer.brand=admPer.brand||{};delete admPer.brand[kind];render()}
@@ -5712,11 +5714,11 @@ function histTruckHay(t){const m=mechanics.find(function(x){return x.id===t.mech
 function histBody(q){
   const on=!!msNorm(q).trim();
   const del=trash.filter(function(x){return !on||histMatch([x.name,x.kind,Object.values(x.item||{}).filter(function(v){return typeof v==='string'}).join(' ')].join(' '),q)});
-  const ent=trucks.filter(function(t){return t.status==='Entregue'&&(!on||histMatch(histTruckHay(t),q))});
+  const ent=trucks.filter(function(t){return on?histMatch(histTruckHay(t),q):t.status==='Entregue'});
   const evs=events.filter(function(ev){const t=trucks.find(function(x){return x.plate===ev.plate});return !on||histMatch([ev.plate,ev.text,ev.date,t?histTruckHay(t):''].join(' '),q)});
-  let out='';
-  if(on){out+='<div class="subtle" style="font-size:12px;margin:0 0 10px">Resultados para “'+esc(q)+'”: '+ent.length+' veículo(s) entregue(s), '+evs.length+' movimentação(ões), '+del.length+' cadastro(s) excluído(s).</div>'}
-  out+='<div class="panel"><h2>Veículos entregues</h2>'+(ent.length?truckList(ent,false):'<div class="empty">'+(on?'Nenhum veículo entregue com essa busca.':'Nenhum veículo entregue ainda.')+'</div>')+'</div>';
+  let out='<div class="subtle" style="font-size:12px;margin:0 0 10px">Total de veículos cadastrados: <b>'+trucks.length+'</b></div>';
+  if(on){out+='<div class="subtle" style="font-size:12px;margin:0 0 10px">Resultados para “'+esc(q)+'”: '+ent.length+' veículo(s), '+evs.length+' movimentação(ões), '+del.length+' cadastro(s) excluído(s).</div>'}
+  out+='<div class="panel"><h2>'+(on?'Veículos encontrados':'Veículos entregues')+'</h2>'+(ent.length?truckList(ent,false):'<div class="empty">'+(on?'Nenhum veículo com essa busca.':'Nenhum veículo entregue ainda.')+'</div>')+'</div>';
   out+='<div class="panel section-gap"><h2>Registros de movimentação</h2>'+(evs.length?'<div class="bub-list">'+(loadThumbs(),evs.slice(0,on?200:40).map(movBubbleHTML).join(''))+'</div>':'<div class="empty">'+(events.length?(on?'Nenhuma movimentação com essa busca.':'As movimentações aparecem aqui conforme você cadastra veículos e altera status.'):'As movimentações aparecem aqui conforme você cadastra veículos e altera status.')+'</div>')+'</div>';
   out+='<div class="panel section-gap"><h2>Cadastros excluídos</h2><p class="subtle" style="font-size:12px;margin:0 0 8px">Quem foi excluído fica aqui até você restaurar ou apagar de vez. As fotos de veículo excluído não voltam.</p>'+
     (del.length?'<div class="list-stack">'+del.map(function(x){const it=x.item||{};const lab={truck:'Veículo',clients:'Empresa cliente',partners:'Parceiro',suppliers:'Fornecedor',mechanics:'Funcionário (mecânico)'}[x.kind]||x.kind;
@@ -6524,7 +6526,7 @@ function demoBanner(){try{return sessionStorage.getItem(DEMO_BN_KEY)||''}catch(e
   if(kind!=='banner'){demoAsk();return}
   const i=document.createElement('input');i.type='file';i.accept='image/*';
   i.onchange=async function(){const f=i.files&&i.files[0];if(!f)return;
-    try{const d=(await imgToJpeg(f,1200,400,0.8,'#0c0d10')).d;try{sessionStorage.setItem(DEMO_BN_KEY,d)}catch(e){}applyBrand()}catch(e){alert('Não consegui usar essa imagem. Tente outra foto.')}};
+    try{const d=(await imgToJpeg(f,2200,934,0.82,'#0c0d10',true)).d;try{sessionStorage.setItem(DEMO_BN_KEY,d)}catch(e){}applyBrand()}catch(e){alert('Não consegui usar essa imagem. Tente outra foto.')}};
   i.click()}})();
 /* depois de criar a conta, o banner testado vira o banner da oficina (se ela ainda não tiver um) */
 (function(){const _b=bootAfterLogin;bootAfterLogin=async function(){const r=await _b.apply(this,arguments);try{const d=demoBanner();
