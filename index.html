@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="manifest" href="painel.webmanifest">
+<script>if(location.pathname.indexOf("/admin")===0){document.write('<link rel="manifest" href="painel-admin.webmanifest">')}else{document.write('<link rel="manifest" href="painel.webmanifest">')}</script>
 <script>window.__orbeBip=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__orbeBip=e;try{document.dispatchEvent(new Event('orbe-bip'))}catch(_){}});window.addEventListener('appinstalled',function(){window.__orbeBip=null});</script>
 <meta name="theme-color" content="#0c0d10">
 <meta name="mobile-web-app-capable" content="yes">
@@ -201,7 +201,7 @@ html .qa-b span{font-size:22px!important;line-height:1!important;color:#101216!i
 .cal .dots{display:flex;gap:3px;min-height:7px}.cal .dots i{width:7px;height:7px;border-radius:50%;display:block}.d-a{background:#5b8def}.d-r{background:#16a36a}.d-p{background:#d6453d}
 .legend2{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#5b6573;margin-top:10px}.legend2 i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 .pill.late{background:#fde8e8;color:#9b1c1c}.pill.today{background:#fff3d9;color:#936000}.pill.ok{background:#e3f6ed;color:#14724d}
-.top .brandbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;text-align:center;padding:0;font-size:19px}.top .brandbtn small{letter-spacing:2px;text-align:center}.top .syncb{margin-left:auto;font-size:11px;max-width:112px;text-align:right}.top .tabs button{padding:9px 12px}.top{min-height:62px}
+.top .brandbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;text-align:center;padding:0;font-size:19px}.top .brandbtn small{letter-spacing:2px;text-align:center}.top .syncb{margin-left:auto;font-size:11px;max-width:112px;text-align:right}.top .tabs button{padding:9px 12px}.top{min-height:62px}.top .brandbtn,.top .brandbtn:hover,.top .brandbtn:focus,.top .brandbtn:active{background:none!important;border:0!important;box-shadow:none!important;outline:none!important;backdrop-filter:none!important}
 .drawer{background:linear-gradient(180deg,#6b7480 0%,#2e343c 30%,#171a1f 60%,#2a3038 100%)!important}
 .primary{box-shadow:0 2px 0 #7b848f,0 0 16px -3px var(--accent)!important}
   .placa-s{display:inline-block;vertical-align:middle;border:1.5px solid #111;border-radius:4px;background:#fff;overflow:hidden;margin-right:6px;font-family:"Arial Black",Arial,sans-serif;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.2)}
@@ -5401,7 +5401,7 @@ async function autoBlockOverdue(){
     try{const x=await sb('/rest/v1/rpc/admin_set_tenant',{method:'POST',body:{p_id:r.t.id,p_status:'blocked',p_plan:'',p_trial_days:null}});if(x.ok)r.t.status='blocked'}catch(e){}
   }
 }
-async function admLoad(){admBusy=true;try{const [r,b,pl,ps]=await Promise.all([sb('/rest/v1/rpc/admin_tenants',{method:'POST',body:{}}),sb('/rest/v1/rpc/admin_billing_list',{method:'POST',body:{}}),sb('/rest/v1/billing_plans?select=plan,price',{method:'GET'}),sb('/rest/v1/billing_settings?select=pix_key,pix_name,pix_city',{method:'GET'})]);admList=r.ok&&Array.isArray(r.json)?r.json:[];admBill=b.ok&&Array.isArray(b.json)?b.json:[];admPlans=pl.ok&&Array.isArray(pl.json)?pl.json:[];admPix=ps.ok&&Array.isArray(ps.json)&&ps.json[0]?ps.json[0]:{}}catch(e){admList=[];admBill=[];admPlans=[];admPix={}}try{await autoBlockOverdue()}catch(e){}try{await loadTempoData()}catch(e){}admBusy=false;render()}
+async function admLoad(){admBusy=true;window.admErr='';try{const [r,b,pl,ps]=await Promise.all([sb('/rest/v1/rpc/admin_tenants',{method:'POST',body:{}}),sb('/rest/v1/rpc/admin_billing_list',{method:'POST',body:{}}),sb('/rest/v1/billing_plans?select=plan,price',{method:'GET'}),sb('/rest/v1/billing_settings?select=pix_key,pix_name,pix_city',{method:'GET'})]);admList=r.ok&&Array.isArray(r.json)?r.json:[];if(!(r.ok&&Array.isArray(r.json)))window.admErr='Código '+r.status+': '+(r.json&&(r.json.message||r.json.hint)?(r.json.message||r.json.hint):JSON.stringify(r.json||{})).slice(0,160);admBill=b.ok&&Array.isArray(b.json)?b.json:[];admPlans=pl.ok&&Array.isArray(pl.json)?pl.json:[];admPix=ps.ok&&Array.isArray(ps.json)&&ps.json[0]?ps.json[0]:{}}catch(e){window.admErr='Falha de conexão: '+String(e&&e.message||e).slice(0,160);admList=[];admBill=[];admPlans=[];admPix={}}try{await autoBlockOverdue()}catch(e){}try{await loadTempoData()}catch(e){}admBusy=false;render()}
 async function admSet(id,status,days){const t=(admList||[]).find(x=>x.id===id);if(!t)return;let plan='';
   if(status==='active'){const v=prompt('Plano desta oficina (basico, intermediario ou profissional):',t.plan||'basico');if(v===null)return;plan=v.trim()}
   if(status==='blocked'&&!confirm('Bloquear a oficina "'+t.name+'"? Ninguém dela conseguirá usar até você reativar.'))return;
@@ -5629,7 +5629,7 @@ function admOficinasPanel(S){
       '<div class="actions" onclick="event.stopPropagation()"><button class="small-btn" onclick="admPersonOpen(\''+t.id+'\')">👁 Visualizar loja</button><button class="small-btn" onclick="admPayOpen(\''+t.id+'\')">💰 Pagamento</button>'+(t.plan==='proprio'?'':'<button class="small-btn red" onclick="admDeleteRow(\''+t.id+'\')">🗑 Excluir</button>')+'<button class="small-btn" onclick="admSet(\''+t.id+'\',\'active\')">Ativar</button>'+
       (t.status==='blocked'?'':'<button class="small-btn'+(billOf(t.id).lifetime?' life-on':'')+'" onclick="admLifeToggle(\''+t.id+'\')">'+(billOf(t.id).lifetime?'✓ Vitalício':'Vitalício')+'</button><button class="small-btn" onclick="admTrialOpen(\''+t.id+'\')">Teste grátis</button><button class="small-btn red" onclick="admSet(\''+t.id+'\',\'blocked\')">Bloquear</button>')+'</div></div>';
   }).join('')+'</div>':'<div class="empty">Nenhuma oficina neste filtro.</div>';
-  return '<div class="panel section-gap"><div class="panel-head"><h2>Oficinas ('+list.length+' de '+S.rows.length+')</h2></div>'+filters+rowsHTML+'</div>';
+  return '<div class="panel section-gap"><div class="panel-head"><h2>Oficinas ('+list.length+' de '+S.rows.length+')</h2></div>'+(window.admErr?'<div class="notice" style="margin-bottom:10px">Não consegui carregar as oficinas. '+esc(window.admErr)+' Toque em Atualizar; se continuar, saia e entre de novo.</div>':'')+filters+rowsHTML+'</div>';
 }
 NEWPAGE.orbe_oficinas=function(){
   if(admNeedData())return pageHead('Oficinas','Só você vê esta página.','')+'<div class="empty">Carregando…</div>';
