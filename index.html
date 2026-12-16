@@ -295,6 +295,15 @@ select.stpill{padding:2px 16px 2px 7px;font-size:10.5px;line-height:1.3;width:11
 #auth{background:linear-gradient(160deg,#1e3a8a 0%,#334155 55%,#9ca3af 100%)!important}
 body.adm,body.adm #auth{background:#1d4ed8!important}
 body.adm #auth .box{border:3px solid #1e3a8a}
+#auth .box{background:#fff!important;color:#172338!important}
+#auth input,#auth select,#auth textarea{background:#fff!important;color:#172338!important;border:1px solid #cbd5e1!important;box-shadow:none!important;text-shadow:none!important}
+#auth button:not(.primary){background:#fff!important;color:#1d4ed8!important;border:0!important;box-shadow:none!important;background-image:none!important}
+body.dark #auth{background:linear-gradient(160deg,#06070a,#0c0f14)!important}
+body.dark #auth .box{background:#111418!important;color:#e6e8ec!important;border:1px solid #2a2f38!important;box-shadow:0 20px 60px #000!important}
+body.dark #auth h1,body.dark #auth .brandl{color:#f1f3f6!important}
+body.dark #auth label,body.dark #auth .subtle{color:#aab3c0!important}
+body.dark #auth input,body.dark #auth select,body.dark #auth textarea{background:#07090c!important;color:#f1f3f6!important;border:1px solid #3a4150!important}
+body.dark #auth button:not(.primary){background:transparent!important;color:#93c5fd!important;border:0!important;box-shadow:none!important}
 </style>
 <style>.msearch{position:relative;padding:0 16px 12px}.mslupa{position:absolute;left:28px;top:50%;transform:translateY(-62%);font-size:15px;pointer-events:none;opacity:.8}.msearch input{width:100%;box-sizing:border-box;padding:12px 14px 12px 40px;border-radius:12px;border:1px solid #3a4a63;background:#1b2535;color:#fff;font-size:15px;outline:none}.msearch input::placeholder{color:#8fa3bf}#msRes .item{margin-bottom:8px}</style>
 <style>#orbeInstall{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:9999;display:none;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#565c66,#3a3f47 50%,#262a31);border:1px solid #4a5059;box-shadow:0 8px 22px rgba(0,0,0,.55);color:#e6e8ec;font:600 14px system-ui,Arial,sans-serif}#orbeInstall.show{display:flex}#orbeInstall span{flex:1;line-height:1.3}#orbeInstall button{border:0;border-radius:10px;padding:10px 14px;font-weight:800;color:#fff;background:linear-gradient(180deg,#c83a3a,#7d1c21);cursor:pointer}#orbeInstall .x{background:transparent;color:#9aa1ab;padding:6px 8px;font-size:18px}</style>
@@ -5036,7 +5045,7 @@ function render(){
   }else if(currentPage==='historico'){
     h=pageHead('Histórico de veículos','Consulte os veículos que já passaram pela oficina, as movimentações e os cadastros excluídos.','')+
     '<div class="msearch" style="margin:0 0 12px"><span class="mslupa" aria-hidden="true">🔍</span><input id="histQ" type="search" placeholder="Pesquisar placa, nome do dono do caminhão ou empresa" autocomplete="off" value="'+esc(histQ)+'" oninput="histSearch(this.value)"></div>'+
-    '<div class="actions" style="margin:0 0 14px"><button class="btn soft" onclick="maintOpen(\'\')">Histórico de manutenção</button><button class="btn soft" onclick="orcHistOpen(\'\')">Histórico de orçamentos</button></div>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px"><button class="btn soft" style="width:100%;margin:0" onclick="maintOpen(\'\')">Histórico de manutenção</button><button class="btn soft" style="width:100%;margin:0" onclick="orcHistOpen(\'\')">Histórico de orçamentos</button></div>'+
     '<div id="histRes">'+histBody(histQ)+'</div>';
   }else if(currentPage==='orcamentos'){
     const appr=quotes.filter(q=>q.status==='Aprovado'),qlist=quoF?quotes.filter(q=>q.status===quoF):quotes;
@@ -5065,7 +5074,7 @@ function render(){
   }else if(currentPage==='configuracoes'){
     const sh=shop(),pf=PREF,ed=isRole('dono');
     const opt=(k,list)=>'<div class="optrow">'+list.map(o=>'<button class="'+(pf[k]===o[0]?'on':'')+'" onclick="setPref(\''+k+'\',\''+o[0]+'\')">'+o[1]+'</button>').join('')+'</div>';
-    h=pageHead('Configurações','Pequenos ajustes do sistema.','')+installPanelHTML()+
+    h=pageHead('Configurações','Pequenos ajustes do sistema.','')+
     (ed?'<div class="panel section-gap"><h2>Identidade da oficina</h2><p class="subtle" style="margin:-6px 0 12px">Logo, banner, dados e aparência, passo a passo.</p><button class="btn primary" onclick="wzOpen()">✨ Abrir assistente de configuração</button></div>':'')+
     
     (ed?backupPanel():'')+
@@ -5170,7 +5179,7 @@ async function authSubmit(){
   if(authMode==='signup'&&$('aPass2')&&$('aPass2').value!==pw){showAuth('As senhas não são iguais. Digite a mesma senha nos dois campos.');return false}
   const btn=$('aBtn');btn.disabled=true;btn.textContent='Aguarde…';$('aMsg').className='msg ok';$('aMsg').textContent='Conectando…';
   try{
-    if(authMode==='signup'){const r=await sb('/auth/v1/signup',{method:'POST',auth:false,body:{email:email,password:pw}});if(!r.ok){showAuth(authErr(r));return false}}
+    if(authMode==='signup'){const r=await sb('/auth/v1/signup',{method:'POST',auth:false,body:{email:email,password:pw}});if(!r.ok){showAuth(authErr(r));return false}newAccountDefaults()}
     const e=await doSignIn(email,pw);if(e){showAuth(e);return false}
     await bootAfterLogin();
   }catch(err){showAuth('Não consegui falar com o servidor. Abra o sistema pelo endereço do site (não pelo arquivo baixado) e confira a internet. ('+(err&&err.message?err.message:'erro')+')')}
@@ -5231,6 +5240,7 @@ function installPanelHTML(){if(isInstalled())return '';return '<div class="panel
 function installApp(){if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.then(function(){deferredInstall=null});return}
   const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
   alert(ios?'No iPhone: toque em Compartilhar (quadrado com seta) e depois em "Adicionar à Tela de Início".':'No Chrome ou no Brave: toque no menu (⋮) do navegador e depois em "Instalar app" ou "Adicionar à tela inicial".')}
+function newAccountDefaults(){try{PREF=Object.assign({},PREF,{bg:'medio'});localStorage.setItem('rds_prefs_v1',JSON.stringify(PREF));localStorage.setItem('orbe_theme','light')}catch(e){}try{applyPrefs();applyTheme()}catch(e){}}
 function accentPanelHtml(){if(!ws||!ws.id||!isRole('dono'))return '';const cur=(ws&&ws.brand&&ws.brand.accent)||'';const c=cur||ACC_DEFAULT;{const hs=hexToHsv(c);accHS=[hs[0],hs[1]];accV=hs[2]}
   return '<div class="panel section-gap"><div class="panel-head"><h2>Cor da oficina</h2></div>'+
   '<button class="btn primary" onclick="accToggle()">Definir cor da oficina</button>'+
@@ -6127,7 +6137,7 @@ async function bootAfterLogin(){
   prof=pr;
   try{await loadWs()}catch(e){ws=null}
   if(location.pathname.indexOf('/admin')===0&&!(ws&&ws.is_admin)){showAuth('Esta área é só para a equipe ORBE. Entre pelo endereço da sua oficina.');try{await logout()}catch(e){}return}
-  if(!ws||!ws.id){try{const t=await sb('/rest/v1/rpc/start_trial_workshop',{method:'POST',body:{}});if(t.ok){try{prof=await loadProfile()}catch(e){}pr=prof;try{await loadWs()}catch(e){}}}catch(e){}}
+  if(!ws||!ws.id){try{const t=await sb('/rest/v1/rpc/start_trial_workshop',{method:'POST',body:{}});if(t.ok){newAccountDefaults();try{prof=await loadProfile()}catch(e){}pr=prof;try{await loadWs()}catch(e){}}}catch(e){}}
   if(!ws||!ws.id){showOnboard();return}
   applyBrand();
   checkIndBanner();
