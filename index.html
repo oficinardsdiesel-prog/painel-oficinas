@@ -4957,6 +4957,8 @@ function importAll(input){
   r.readAsText(f);
 }
 
+
+function backupPanel(){return '<div class="panel section-gap"><h2>Backup dos dados</h2><p class="subtle" style="font-size:12px">Baixe um arquivo com tudo (veículos, financeiro, cadastros, orçamentos, despesas fixas e configurações). Guarde no Drive ou mande para o seu WhatsApp. Os dados também ficam salvos na nuvem; o backup é a sua cópia extra.</p><p style="font-size:13px;margin:0 0 10px"><b>Último backup:</b> '+(lastBackup()?fmtDate(lastBackup()):'ainda não fez')+'</p><div class="actions"><button class="btn primary" onclick="exportAll()">⬇ Baixar backup</button><label class="btn soft" style="cursor:pointer">⬆ Importar backup<input type="file" accept="application/json,.json" style="display:none" onchange="importAll(this)"></label></div>'+safeList()+'</div>';}
 /* ---------- Páginas ---------- */
 /* ---------- Tempo de uso das oficinas (ORBE) ---------- */
 let tempoDays=7,tempoData=undefined,tempoBusy=false,tempoSel=null;
@@ -5016,8 +5018,7 @@ function render(){
       '<div class="list-row click" onclick="goPag(\'pend\')"><div><b>Contas pendentes</b><small>Pagamentos ainda não realizados</small></div><div class="money neg">'+money(sum(pending))+'</div></div>'+
       '<div class="list-row click" onclick="goPag(\'paid\')"><div><b>Pagamentos realizados</b><small>Marcados como pagos</small></div><div class="money neg">'+money(sum(paid))+'</div></div>'+
       '<div class="list-row click" onclick="navigate(\'parceiros\')"><div><b>Parceiros / fornecedores</b><small>Cadastrados</small></div><div class="money">'+partners.filter(p=>p.kind!=='cliente').length+' / '+suppliers.length+'</div></div></div></div>')+'</div>'+
-    '<div class="panel section-gap"><h2>Acesso rápido</h2><div class="quick-grid">'+menuFor().flatMap(g=>g.items).filter(i=>i[0]!=='inicio').map(i=>'<button class="quick" onclick="navigate(\''+i[0]+'\')"><b>'+i[1]+' '+i[2]+'</b><span>'+QUICK[i[0]]+'</span></button>').join('')+'</div></div>'+
-    (!isRole('dono')?'':'<div class="panel section-gap"><h2>Backup dos dados</h2><p class="subtle" style="font-size:12px">Baixe um arquivo com tudo (veículos, financeiro, cadastros, orçamentos, despesas fixas e configurações). Guarde no Drive ou mande para o seu WhatsApp. Os dados também ficam salvos na nuvem; o backup é a sua cópia extra.</p><p style="font-size:13px;margin:0 0 10px"><b>Último backup:</b> '+(lastBackup()?fmtDate(lastBackup()):'ainda não fez')+'</p><div class="actions"><button class="btn primary" onclick="exportAll()">⬇ Baixar backup</button><label class="btn soft" style="cursor:pointer">⬆ Importar backup<input type="file" accept="application/json,.json" style="display:none" onchange="importAll(this)"></label></div>'+safeList()+'</div>');
+    '<div class="panel section-gap"><h2>Acesso rápido</h2><div class="quick-grid">'+menuFor().flatMap(g=>g.items).filter(i=>i[0]!=='inicio').map(i=>'<button class="quick" onclick="navigate(\''+i[0]+'\')"><b>'+i[1]+' '+i[2]+'</b><span>'+QUICK[i[0]]+'</span></button>').join('')+'</div></div>';
   }else if(currentPage==='cadastro'){
     h=pageHead('Cadastro de veículos','Registre a chegada do veículo, os dados do cliente, o problema informado e as fotos do estado em que ele chegou.','<button class="btn primary" onclick="openNewTruck()">＋ Novo cadastro</button>')+
     vehBar('cadQ','Pesquisar placa, cliente ou modelo','cadSearch(this.value)',cadQ)+
@@ -5058,6 +5059,7 @@ function render(){
     (ed?'<div class="panel section-gap"><h2>Identidade da oficina</h2><p class="subtle" style="margin:-6px 0 12px">Logo, banner, dados e aparência, passo a passo.</p><button class="btn primary" onclick="wzOpen()">✨ Abrir assistente de configuração</button></div>':'')+
     
     (ed?'<div class="panel section-gap"><h2>Mensagens prontas do WhatsApp</h2><p class="subtle" style="margin:-6px 0 12px;font-size:12px">Use <b>{cliente}</b> (primeiro nome), <b>{placa}</b>, <b>{modelo}</b>, <b>{valor}</b>, <b>{oficina}</b>; na cobrança também <b>{vencimento}</b>, <b>{descricao}</b> e <b>{pix}</b>; na agenda <b>{data}</b>, <b>{hora}</b>, <b>{servico}</b> e <b>{endereco}</b>. Elas aparecem no botão verde de WhatsApp do veículo.</p>'+ALLT().map(t=>'<div class="field" style="margin-bottom:10px"><label>'+t[1]+'</label><textarea id="wm_'+t[0]+'" rows="3">'+esc(waTpl(t[0]))+'</textarea></div>').join('')+'<div class="actions"><button class="btn primary" onclick="saveMsgs()">Salvar mensagens</button><button class="btn soft" onclick="resetMsgs()">Voltar ao padrão</button></div></div>':'')+
+    (ed?backupPanel():'')+
     '<div class="panel section-gap"><h2>Sistema</h2><div class="list-stack"><div class="list-row"><div><b>Sincronizar agora</b><small>Envia e busca os dados na nuvem</small></div><button class="small-btn" onclick="syncAll()">☁ Sincronizar</button></div><div class="list-row"><div><b>Versão</b><small>ORBE · gestão de oficinas</small></div><span class="money">V3</span></div></div></div>';
   }else if(currentPage==='editar'){
     const R=shopSet.find(x=>x.id==='layout'),pgs=[];MENU.forEach(g=>g.items.forEach(i=>{if(i[0]!=='editar')pgs.push(i)}));
