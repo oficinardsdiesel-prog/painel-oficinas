@@ -356,7 +356,7 @@ body.dark select.stpill.stR{background:#7e22ce!important}
 .fb-out{background:#ef4444}.fb-in{background:#16a34a}
 </style>
 </head>
-<body>
+<body><script>(function(){try{var b=localStorage.getItem('orbe_splash');if(!b)return;var d=document.createElement('div');d.id='orbeSplash';d.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;background-size:cover;background-position:center;background-repeat:no-repeat;transition:opacity .45s ease';d.style.backgroundImage='url('+b+')';document.documentElement.appendChild(d);window.__splashStart=Date.now();setTimeout(function(){hideSplash()},6000)}catch(e){}})();</script>
 <aside class="drawer" id="drawer"></aside><script>
 window.addEventListener('error',function(e){
   var b=document.getElementById('errBanner');
@@ -6660,10 +6660,43 @@ function nameWizard(){
       const n=(inp.value||'').trim();
       if(n.length<2){alert('Digite o nome da oficina.');return}
       const o=Object.assign({},cur,{id:'shop',name:n});
-      shopSet=shopSet.filter(x=>x.id!=='shop').concat([o]);persist();try{applyBrand()}catch(e){}ov.remove();resolve();
+      shopSet=shopSet.filter(x=>x.id!=='shop').concat([o]);persist();try{applyBrand()}catch(e){}brandStep(ov,resolve);
     };
   });
 }
+
+function brandStep(ov,done){
+  ov.innerHTML='<div style="max-width:520px;margin:0 auto;padding-top:40px"><div style="font-size:12px;letter-spacing:2px;color:#94a3b8">ORBE · PRIMEIRO ACESSO</div>'+
+    '<h1 style="font-size:24px;margin:10px 0 4px">Coloque o banner e a logo</h1><p style="color:#94a3b8;margin:0 0 14px">Você pode trocar depois em Configurações.</p>'+
+    '<div style="font-size:14px;margin:14px 0 6px">Banner (imagem comprida)</div>'+
+    '<div id="nwBanner" style="width:100%;aspect-ratio:1100/467;box-sizing:border-box;background:#131a2e center/contain no-repeat;border:1px dashed #475569;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#94a3b8;cursor:pointer">Toque para escolher o banner</div>'+
+    '<div style="font-size:14px;margin:14px 0 6px">Logo</div>'+
+    '<div id="nwLogo" style="width:160px;height:120px;box-sizing:border-box;background:#131a2e center/contain no-repeat;border:1px dashed #475569;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#94a3b8;cursor:pointer;text-align:center;font-size:13px">Toque para escolher a logo</div>'+
+    '<button id="nwOk" type="button" style="margin-top:22px;width:100%;padding:14px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-size:16px;font-weight:700;cursor:pointer">Continuar</button>'+
+    '<button id="nwSkip" type="button" style="margin-top:10px;width:100%;padding:12px;border-radius:12px;border:1px solid #334155;background:transparent;color:#94a3b8;font-size:15px;cursor:pointer">Pular por enquanto</button></div>';
+  const chooser=function(kind,box){
+    const i=document.createElement('input');i.type='file';i.accept='image/*';
+    i.onchange=async function(){const f=i.files&&i.files[0];if(!f)return;
+      try{
+        const d=kind==='logo'?await imgToJpeg(f,400,200,0.9,'#ffffff'):await imgToJpeg(f,2200,934,0.82,'#0c0d10',true);
+        const pb=kind==='logo'?{logo:d.d}:{banner:d.d};
+        if(ws&&ws.id){const s=await sb('/rest/v1/rpc/my_save_brand',{method:'POST',body:{p_brand:pb}});if(!s.ok)throw new Error('save');ws.brand=Object.assign({},ws.brand||{},pb)}
+        else{const r=shopSet.find(x=>x.id==='shop')||{id:'shop'};const o=Object.assign({},r,{id:'shop'});Object.assign(o,pb);shopSet=shopSet.filter(x=>x.id!=='shop').concat([o]);persist()}
+        box.style.backgroundImage='url('+d.d+')';box.textContent='';
+        try{applyBrand()}catch(e){}
+      }catch(e){alert('Não consegui usar essa imagem. Tente outra foto.')}
+    };
+    i.click();
+  };
+  ov.querySelector('#nwBanner').onclick=function(){chooser('banner',this)};
+  ov.querySelector('#nwLogo').onclick=function(){chooser('logo',this)};
+  ov.querySelector('#nwOk').onclick=function(){ov.remove();done()};
+  ov.querySelector('#nwSkip').onclick=function(){ov.remove();done()};
+}
+
+function hideSplash(){var d=document.getElementById('orbeSplash');if(!d||d.dataset.t)return;d.dataset.t='1';var wait=Math.max(0,1800-(Date.now()-(window.__splashStart||0)));setTimeout(function(){d.style.opacity='0';setTimeout(function(){d.remove()},460)},wait)}
+(function(){var _ab=applyBrand;applyBrand=function(){var r=_ab.apply(this,arguments);try{var b=(ws&&ws.brand&&ws.brand.banner)||((shopSet.find(function(x){return x.id==='shop'})||{}).banner);if(b)localStorage.setItem('orbe_splash',b);else localStorage.removeItem('orbe_splash')}catch(e){}return r}})();
+(function(){var _rd=render;render=function(){var r=_rd.apply(this,arguments);try{hideSplash()}catch(e){}return r}})();
 </script>
 </body>
 </html>
