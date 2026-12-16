@@ -5178,7 +5178,7 @@ function applyBrand(){applyAccent(ws&&ws.brand&&ws.brand.accent);try{const own=o
     else if(!own){bn.style.display='';bn.style.backgroundImage='';bn.setAttribute('data-empty','1');bn.onclick=function(){brandPick('banner')}}
     else{bn.style.backgroundImage='';bn.style.backgroundSize='';bn.style.display='';bn.removeAttribute('data-empty');bn.onclick=null}}
   if(bn){let cb=bn.querySelector('.bn-chg');if(!own){bn.style.position='relative';if(!cb){cb=document.createElement('button');cb.type='button';cb.className='small-btn bn-chg';cb.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>';cb.title='Trocar banner';cb.setAttribute('aria-label','Trocar banner');cb.style.cssText='position:absolute;right:8px;bottom:8px;z-index:2;width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:6px;color:#fff;opacity:.75;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;min-width:0;min-height:0';cb.onclick=function(e){e.stopPropagation();brandPick('banner')};bn.appendChild(cb)}}else if(cb)cb.remove()}
-  if(bb){if(own)bb.innerHTML='ORBE<small>GESTÃO DE OFICINAS</small>';else{const r2=shopSet.find(x=>x.id==='shop')||{};bb.innerHTML=esc(String(r2.name||(ws&&ws.name)||'Oficina').trim())}}
+  if(bb){if(own){const nm=(ws&&ws.status==='trial'&&r&&r.name)?String(r.name).trim():'';bb.innerHTML=nm?esc(nm)+'<small>GESTÃO DE OFICINAS</small>':'ORBE<small>GESTÃO DE OFICINAS</small>'}else{const r2=shopSet.find(x=>x.id==='shop')||{};bb.innerHTML=esc(String(r2.name||(ws&&ws.name)||'Oficina').trim())}}
   installIdentity()}catch(e){}}
 async function brandPick(kind){
   const i=document.createElement('input');i.type='file';i.accept='image/*';
@@ -6100,8 +6100,8 @@ async function bootAfterLogin(){
   prof=pr;
   try{await loadWs()}catch(e){ws=null}
   if(location.pathname.indexOf('/admin')===0&&!(ws&&ws.is_admin)){showAuth('Esta área é só para a equipe ORBE. Entre pelo endereço da sua oficina.');try{await logout()}catch(e){}return}
-  if(ws&&!ws.id){try{const t=await sb('/rest/v1/rpc/start_trial_workshop',{method:'POST',body:{}});if(t.ok){try{await loadWs()}catch(e){}}}catch(e){}}
-  if(ws&&!ws.id){showOnboard();return}
+  if(!ws||!ws.id){try{const t=await sb('/rest/v1/rpc/start_trial_workshop',{method:'POST',body:{}});if(t.ok){try{prof=await loadProfile()}catch(e){}pr=prof;try{await loadWs()}catch(e){}}}catch(e){}}
+  if(!ws||!ws.id){showOnboard();return}
   applyBrand();
   checkIndBanner();
   if(ws&&ws.id&&!ws.ok){showAuth('',false,{t:ws.status==='blocked'?'Acesso suspenso':'Teste grátis encerrado',d:'Seus dados continuam guardados. Pague a mensalidade em atraso para voltar a usar.',btn:true,pay:ws.status==='blocked'});return}
@@ -6625,7 +6625,7 @@ function nameWizard(){
       const n=(inp.value||'').trim();
       if(n.length<2){alert('Digite o nome da oficina.');return}
       const o=Object.assign({},cur,{id:'shop',name:n});
-      shopSet=shopSet.filter(x=>x.id!=='shop').concat([o]);persist();ov.remove();resolve();
+      shopSet=shopSet.filter(x=>x.id!=='shop').concat([o]);persist();try{applyBrand()}catch(e){}ov.remove();resolve();
     };
   });
 }
