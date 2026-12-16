@@ -388,7 +388,7 @@ window.addEventListener('error',function(e){
 <noscript><div style="background:#7a1f1f;color:#fff;padding:14px;font:14px Arial">O JavaScript está desligado neste navegador. O sistema precisa dele para funcionar. Abra o endereço pelo Chrome.</div></noscript>
 <div class="banner" role="img" aria-label="ORBE - O aplicativo de gestão da sua oficina"></div>
 <header class="top">
-  <button class="brandbtn" onclick="navigate(ws&&ws.is_admin?'admin':'inicio')" aria-label="ORBE">ORBE<small>GESTÃO DE OFICINAS</small></button>
+  <button class="brandbtn" style="background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;border-radius:0!important;padding:0!important;backdrop-filter:none!important" onclick="navigate(ws&&ws.is_admin?'admin':'inicio')" aria-label="ORBE">ORBE<small>GESTÃO DE OFICINAS</small></button>
   <span class="syncb" id="syncb"></span><nav class="tabs"><button onclick="toggleMenu(true)">☰ Menu</button></nav>
 </header>
 <main class="content" id="page"></main>
@@ -3211,7 +3211,7 @@ function closeLightbox(){if(!$('lightbox').classList.contains('open'))return;$('
 
 /* ---------- Filtros dos cartões clicáveis ---------- */
 let procF='',quoF='',pagF='';
-const PF={pat:['Veículos no pátio',t=>!isClosed(t)],manut:['Em manutenção',t=>t.status==='Em manutenção'],aprov:['Em avaliação',t=>t.status==='Em avaliação'],concl:['Prontos para retirada',t=>t.status==='Pronto']};
+const PF={pat:['Veículos no pátio',t=>t.status==='No pátio'],manut:['Em manutenção',t=>t.status==='Em manutenção'],aprov:['Em avaliação',t=>t.status==='Em avaliação'],concl:['Prontos para retirada',t=>t.status==='Pronto']};
 const PAGF={pend:'Contas a pagar (pendentes)',paid:'Já pagos',late:'Vencidos'};
 const chip=(label,fn)=>'<div class="chip"><span>Mostrando: <b>'+esc(label)+'</b></span><button class="small-btn" onclick="'+fn+'">✕ Mostrar tudo</button></div>';
 function goTruck(k){const m={pat:'',manut:'Em manutenção',aprov:'Em avaliação',concl:'Pronto',ret:'Pronto'};procF=k;render();setTimeout(function(){const e=$('movPanel');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},80)}
@@ -3251,7 +3251,7 @@ function bubbleHTML(t,sub){const co=truckCompany(t),coPhoto=co&&co.photo?co.phot
 function movBubbleHTML(ev){const tk=trucks.find(function(x){return x.plate===ev.plate});if(tk)return bubbleHTML(tk,ev.text+' · '+ev.date);return '<div class="bub"><div class="bub-av">'+CAR_SVG+'</div><div class="bub-txt"><b>'+esc(ev.plate||'Veículo sem cadastro')+'</b><small>'+esc(ev.text)+' · '+esc(ev.date)+'</small></div><div class="bub-pl"><span class="placa-s"><span class="pf">BRASIL</span><span class="pt">'+esc(ev.plate||'')+'</span></span></div></div>'}
 function movListHTML(){loadThumbs();return events.slice(0,40).map(movBubbleHTML).join('')}
 /* ordem oficial da RDS: Em avaliação > Em manutenção > Pronto > Entregue > No pátio (por último). Dentro do mesmo status mantém a ordem de chegada. */
-function truckOrder(list){const r=function(t){const i=STATUSES.indexOf(t.status);return i<0?99:i};return list.slice().sort(function(a,b){return r(a)-r(b)})}
+function truckOrder(list){const r=function(t){if(t.status==='No pátio')return 90;const i=STATUSES.indexOf(t.status);return i<0?98:i};return list.slice().sort(function(a,b){return r(a)-r(b)})}
 function truckBubbles(items){
   if(!items.length)return '<div class="empty">Nenhum veículo encontrado.</div>';
   items=truckOrder(items);
@@ -3922,7 +3922,7 @@ function layBlocks(cs){const seen={},list=[];cs.forEach(c=>{[].slice.call(c.el.c
 function layWrap(cls){const root=$('page');let w=root.querySelector('.'+cls);if(w)return w;w=document.createElement('div');w.className=cls;const prev=(cls==='qa'?['page-head']:['qa','page-head']).map(c=>root.querySelector(':scope > .'+c)).find(Boolean);if(prev)prev.after(w);else root.insertBefore(w,root.firstChild);return w}
 const NUMSRC=[['pat','Veículos no pátio'],['manut','Em manutenção'],['aprov','Em avaliação'],['concl','Prontos para retirada'],['entr','Entregues (total)'],['cam','Veículos cadastrados'],['orc','Orçamentos feitos'],['pend','Contas pendentes (R$)'],['paid','Pagamentos realizados (R$)'],['mec','Mecânicos cadastrados']];
 function layNum(src){const n=st=>trucks.filter(t=>t.status===st).length;
-  switch(src){case 'pat':return trucks.filter(t=>!isClosed(t)).length;case 'manut':return n('Em manutenção');case 'aprov':return n('Em avaliação');
+  switch(src){case 'pat':return trucks.filter(t=>t.status==='No pátio').length;case 'manut':return n('Em manutenção');case 'aprov':return n('Em avaliação');
    case 'concl':return trucks.filter(t=>t.status==='Pronto').length;case 'entr':return n('Entregue');case 'cam':return trucks.length;case 'orc':return quotes.length;
    case 'pend':return money(sum(expenses.filter(e=>e.status==='Pendente')));case 'paid':return money(sum(expenses.filter(e=>e.status==='Pago')));case 'mec':return mechanics.length}return ''}
 function layNumGo(src){({pat:()=>goTruck('pat'),manut:()=>goTruck('manut'),aprov:()=>goTruck('aprov'),concl:()=>goTruck('concl'),pend:()=>goPag('pend'),paid:()=>goPag('paid'),entr:()=>navigate('historico'),cam:()=>navigate('historico'),orc:()=>navigate('orcamentos'),mec:()=>navigate('mecanicos')})[src]()}
@@ -5532,7 +5532,7 @@ function admSummary(list){
   const recMes=(admBill||[]).reduce((s,b)=>s+(b.charges||[]).filter(c=>c.ym===ym&&c.status==='paga').reduce((x,c)=>x+Number(c.amount||0),0),0);
   return {rows:rows,act:act,open:open,late:late,
     mrr:act.filter(r=>r.i.key!=='life').reduce((s,r)=>s+r.i.fee,0),recv:open.reduce((s,r)=>s+r.i.fee,0),lateSum:late.reduce((s,r)=>s+r.i.fee,0),recMes:recMes,
-    trials:rows.filter(r=>r.t.status==='trial'),blocked:rows.filter(r=>r.t.status==='blocked')}
+    trials:rows.filter(r=>r.t.status==='trial'),trialSum:rows.filter(r=>r.t.status==='trial').reduce((s,r)=>s+r.i.fee,0),blocked:rows.filter(r=>r.t.status==='blocked')}
 }
 function admFilter(k){admF=k;render()}
 function admMatch(r){return admF==='todas'||r.i.key===admF}
@@ -6013,7 +6013,7 @@ function admCoreRender(){
   return pageHead('Oficinas parceiras','A sua gestão está aqui.','<button class="btn soft" onclick="admList=undefined;admLoad()">↻ Atualizar</button>')+
     '<div class="cards">'+card('Oficinas ativas',S.act.length,S.trials.length+' em teste · '+S.blocked.length+' bloqueada(s)','orbe_oficinas')+
     card('Receita mensal prevista',money(S.mrr),'Soma das mensalidades ativas','orbe_bi')+
-    card('Recebido em '+mes,money(S.recMes),'Pagamentos confirmados no mês','orbe_pagamentos')+
+    '<div class="metric click" role="button" tabindex="0" onclick="admFilter(\'trial\');navigate(\'orbe_oficinas\')"><div class="cap">Em teste grátis (14 dias)</div><div class="value">'+money(S.trialSum)+'</div><div class="hint">'+S.trials.length+' oficina(s) · valor da mensalidade · toque para ver</div></div>'+
     card('A receber em '+mes,money(S.recv),S.open.length+' sem pagamento · atrasado '+money(S.lateSum),'orbe_notif')+'</div>'+
     '<div class="panel section-gap"><div class="panel-head"><h2>Alertas</h2></div>'+(alerts.length?'<div class="list-stack">'+alerts.join('')+'</div>':'<div class="empty">Nenhum alerta agora.</div>')+'</div>'+
     admOficinasPanel(S);
