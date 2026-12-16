@@ -389,7 +389,7 @@ window.addEventListener('error',function(e){
 <div class="banner" role="img" aria-label="ORBE - O aplicativo de gestão da sua oficina"></div>
 <header class="top">
   <button class="brandbtn" style="background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;border-radius:0!important;padding:0!important;backdrop-filter:none!important" onclick="navigate(ws&&ws.is_admin?'admin':'inicio')" aria-label="ORBE">ORBE<small>GESTÃO DE OFICINAS</small></button>
-  <span class="syncb" id="syncb"></span><nav class="tabs"><button onclick="toggleMenu(true)">☰ Menu</button></nav>
+  <span class="syncb" id="syncb"></span><button type="button" class="reloadb" aria-label="Atualizar o app" title="Atualizar" onclick="reloadApp()" style="background:transparent!important;color:#fff!important;border:1px solid #ffffff66!important;border-radius:8px;padding:4px 9px;font-size:17px;line-height:1;cursor:pointer;box-shadow:none!important;margin-left:6px;flex:none">↻</button><nav class="tabs"><button onclick="toggleMenu(true)">☰ Menu</button></nav>
 </header>
 <main class="content" id="page"></main>
 
@@ -5220,6 +5220,7 @@ function menuFor(){return MENU.map(g=>({g:g.g,hide:g.hide,items:g.items.filter(i
 function canon(o){if(Array.isArray(o))return '['+o.map(canon).join(',')+']';if(o&&typeof o==='object'){return '{'+Object.keys(o).sort().filter(k=>o[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}'}return JSON.stringify(o===undefined?null:o)}
 function sessLoad(){try{sess=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){sess=null}}
 function sessSave(x){sess=x;try{x?localStorage.setItem(SK,JSON.stringify(x)):localStorage.removeItem(SK)}catch(e){}}
+function reloadApp(){try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update()})}).catch(function(){})}}catch(e){}location.reload()}
 function setBadge(t,err){const b=$('syncb');if(b){b.textContent=t||'';b.className='syncb'+(err?' err':'')}}
 async function refreshToken(){
   if(!sess||!sess.refresh_token)return false;
