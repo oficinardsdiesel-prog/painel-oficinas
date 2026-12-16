@@ -5147,6 +5147,7 @@ function showAuth(msg,ok,wait){
   a.innerHTML='<div class="box" onkeydown="if(event.key===\'Enter\')authSubmit()"><div class="brandl">ORBE</div><h1>'+(su?'Criar conta':'Entrar')+'</h1><p class="subtle" style="margin:0 0 12px">'+(su?'Use o e-mail e crie uma senha. Depois você cria a sua oficina ou entra em uma já existente.':'Digite seu e-mail e senha.')+'</p>'+
    '<div class="field"><label>E-mail</label><input id="aEmail" type="email" autocomplete="username" inputmode="email" value="'+esc(lastEmail)+'"></div>'+
    '<div class="field" style="margin-top:10px"><label>Senha</label><input id="aPass" type="password" autocomplete="'+(su?'new-password':'current-password')+'" ></div>'+
+   (su?'<div class="field" style="margin-top:10px"><label>Confirmar senha</label><input id="aPass2" type="password" autocomplete="new-password"></div>':'')+
    '<button class="btn primary" id="aBtn" style="width:100%;margin-top:14px" type="button" onclick="authSubmit()">'+(su?'Criar conta':'Entrar')+'</button>'+
    '<div class="msg'+(ok?' ok':'')+'" id="aMsg">'+esc(msg||'')+'</div>'+'<div class="auth-links">'+(su?'':'<button type="button" class="lnk" onclick="forgotPass()">Esqueci a senha</button>')+
    '<button type="button" class="lnk" onclick="authMode=\''+(su?'login':'signup')+'\';showAuth()">'+(su?'Já tenho conta · Entrar':'Primeiro acesso? Criar conta')+'</button></div></div>';
@@ -5155,6 +5156,7 @@ async function authSubmit(){
   const email=$('aEmail').value.trim().toLowerCase(),pw=$('aPass').value;lastEmail=email;
   if(email.indexOf('@')<1){showAuth('Digite o e-mail completo.');return false}
   if(pw.length<6){showAuth('A senha precisa ter pelo menos 6 caracteres.');return false}
+  if(authMode==='signup'&&$('aPass2')&&$('aPass2').value!==pw){showAuth('As senhas não são iguais. Digite a mesma senha nos dois campos.');return false}
   const btn=$('aBtn');btn.disabled=true;btn.textContent='Aguarde…';$('aMsg').className='msg ok';$('aMsg').textContent='Conectando…';
   try{
     if(authMode==='signup'){const r=await sb('/auth/v1/signup',{method:'POST',auth:false,body:{email:email,password:pw}});if(!r.ok){showAuth(authErr(r));return false}}
