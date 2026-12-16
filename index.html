@@ -6100,6 +6100,7 @@ async function bootAfterLogin(){
   prof=pr;
   try{await loadWs()}catch(e){ws=null}
   if(location.pathname.indexOf('/admin')===0&&!(ws&&ws.is_admin)){showAuth('Esta área é só para a equipe ORBE. Entre pelo endereço da sua oficina.');try{await logout()}catch(e){}return}
+  if(ws&&!ws.id){try{const t=await sb('/rest/v1/rpc/start_trial_workshop',{method:'POST',body:{}});if(t.ok){try{await loadWs()}catch(e){}}}catch(e){}}
   if(ws&&!ws.id){showOnboard();return}
   applyBrand();
   checkIndBanner();
@@ -6491,8 +6492,13 @@ let demoKnown={};
 function demoRemember(){demoKnown={};DEMO_NEW.forEach(c=>{if(COLS[c])demoKnown[c]=new Set(COLS[c][0]().map(x=>x&&String(x.id)))})}
 function demoCheckNew(){let novo=false;DEMO_NEW.forEach(c=>{if(!COLS[c]||!demoKnown[c])return;const l=COLS[c][0](),k=l.filter(x=>x&&demoKnown[c].has(String(x.id)));if(k.length!==l.length){novo=true;COLS[c][1](k)}});return novo}
 (function(){const _p=persist;persist=function(){if(DEMO){
-  /* exemplo: edições ficam só na tela (nada é gravado). Lançamento novo é desfeito e pede a conta. */
-  if(demoCheckNew()){try{document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'))}catch(e){}render();demoAsk()}
+  /* exemplo: nada é gravado. Até 5 itens novos de cada tipo; o excedente é desfeito. */
+  let blocked=false;
+  DEMO_NEW.forEach(c=>{if(!COLS[c]||!demoKnown[c])return;const l=COLS[c][0]()||[];if(l.length<=5)return;
+    const kn=l.filter(x=>x&&demoKnown[c].has(String(x.id)));const nw=l.filter(x=>x&&!demoKnown[c].has(String(x.id)));
+    const keep=new Set(nw.slice(0,Math.max(0,5-kn.length)));
+    COLS[c][1](l.filter(x=>x&&(demoKnown[c].has(String(x.id))||keep.has(x))));blocked=true});
+  if(blocked){try{document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'))}catch(e){}alert('No modo exemplo você pode cadastrar até 5 de cada tipo. Para usar sem limite, crie sua conta.');render()}
   demoRemember();return}return _p.apply(this,arguments)}})();
 (function(){const _s=scheduleSync;scheduleSync=function(){if(DEMO)return;return _s.apply(this,arguments)}})();
 (function(){const _sa=syncAll;syncAll=function(){if(DEMO)return;return _sa.apply(this,arguments)}})();
@@ -6586,9 +6592,21 @@ setInterval(function(){if(currentPage==='orbe_tempo'&&ws&&ws.is_admin&&!tempoBus
   const _sh=showAuth;
   showAuth=function(){mark();return _sh.apply(this,arguments)};
   const _rd=render;
-  render=function(){mark();return _rd.apply(this,arguments)};
+  render=function(){mark();const out=_rd.apply(this,arguments);try{nameBanner()}catch(e){}return out};
   mark();
 })();
+</script>
+<script>
+function nameBanner(){
+  let b=document.getElementById('nameBanner');
+  const r=(typeof shopSet!=='undefined'&&shopSet.find(x=>x.id==='shop'))||{};
+  const show=!DEMO&&!!(ws&&ws.id&&!ws.is_admin&&ws.name==='Minha oficina'&&!r.name&&isRole('dono'));
+  if(!show){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='nameBanner';
+    b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:9000;background:#1d4ed8;color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px';
+    b.innerHTML='<span>Dê um nome à sua oficina para o painel sair personalizado.</span><button type="button" style="background:#fff;color:#1d4ed8;border:0;border-radius:10px;padding:8px 12px;font-weight:700;white-space:nowrap" onclick="wzOpen()">Dar nome</button>';
+    document.body.appendChild(b)}
+}
 </script>
 </body>
 </html>
