@@ -389,7 +389,7 @@ window.addEventListener('error',function(e){
 <div class="banner" role="img" aria-label="ORBE - O aplicativo de gestão da sua oficina"></div>
 <header class="top">
   <button class="brandbtn" style="background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;border-radius:0!important;padding:0!important;backdrop-filter:none!important" onclick="navigate(ws&&ws.is_admin?'admin':'inicio')" aria-label="ORBE">ORBE<small>GESTÃO DE OFICINAS</small></button>
-  <span class="syncb" id="syncb"></span><button type="button" class="reloadb" aria-label="Atualizar o app" title="Atualizar" onclick="reloadApp()" style="background:transparent!important;color:#fff!important;border:1px solid #ffffff66!important;border-radius:8px;padding:4px 9px;font-size:17px;line-height:1;cursor:pointer;box-shadow:none!important;margin-left:6px;flex:none">↻</button><nav class="tabs"><button onclick="toggleMenu(true)">☰ Menu</button></nav>
+  <span class="syncb" id="syncb"></span><nav class="tabs"><button onclick="toggleMenu(true)">☰ Menu</button></nav>
 </header>
 <main class="content" id="page"></main>
 
@@ -5220,7 +5220,6 @@ function menuFor(){return MENU.map(g=>({g:g.g,hide:g.hide,items:g.items.filter(i
 function canon(o){if(Array.isArray(o))return '['+o.map(canon).join(',')+']';if(o&&typeof o==='object'){return '{'+Object.keys(o).sort().filter(k=>o[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}'}return JSON.stringify(o===undefined?null:o)}
 function sessLoad(){try{sess=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){sess=null}}
 function sessSave(x){sess=x;try{x?localStorage.setItem(SK,JSON.stringify(x)):localStorage.removeItem(SK)}catch(e){}}
-function reloadApp(){try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update()})}).catch(function(){})}}catch(e){}location.reload()}
 function setBadge(t,err){const b=$('syncb');if(b){b.textContent=t||'';b.className='syncb'+(err?' err':'')}}
 async function refreshToken(){
   if(!sess||!sess.refresh_token)return false;
@@ -5401,12 +5400,17 @@ async function accSave(reset){
   const val=reset?'':accPick;
   if(ws&&ws.id){const s=await sb('/rest/v1/rpc/my_save_brand',{method:'POST',body:{p_brand:{accent:val}}});if(!s.ok){alert('Não consegui salvar a cor. Tente de novo.');return}ws.brand=Object.assign({},ws.brand||{},{accent:val})}
   accPick=null;applyAccent(val);render();alert(reset?'Cor padrão restaurada.':'Cor salva!');}
-function brandPanel(){if(!ws||!ws.id||!isRole('dono'))return '';const b=ws.brand||{};const r=shopSet.find(x=>x.id==='shop')||{};const bd=b.banner||r.banner||'';const bv=b.bannerV||r.bannerV||'';
+function brandPanel(){if(!ws||!ws.id||!isRole('dono'))return '';const b=ws.brand||{};const r=shopSet.find(x=>x.id==='shop')||{};
+  const urlOf=function(k){let v;if(k==='logo'){v=b.logo||r.logo;if(v&&typeof v!=='string')v=v.d}else{v=b[k]||r[k]}return v||''};
+  const cell=function(kind,label,dim,shape){const u=urlOf(kind);
+    return '<div onclick="brandPick(\''+kind+'\')" role="button" style="cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0"><div style="height:150px;width:100%;display:flex;align-items:center;justify-content:center"><div style="'+shape+';max-width:100%;background:#0c0d10'+(u?' url('+u+') center/contain no-repeat':'')+';border:1px dashed #94a3b8;border-radius:10px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px;text-align:center;padding:4px">'+(u?'':dim)+'</div></div><div style="font-size:12px;font-weight:700;text-align:center;line-height:1.2">'+label+'</div></div>'};
   return '<div class="panel section-gap"><h2>Nome, banner e logo</h2>'+
   '<label class="subtle" style="font-size:12px">Nome da oficina (aparece no cabeçalho)</label><div class="actions" style="margin:6px 0 14px"><input id="brName" value="'+esc(r.name||'')+'" placeholder="Ex.: Oficina do João" style="flex:1;min-width:0"><button class="small-btn" onclick="saveShopName()">Salvar nome</button></div>'+
-  '<p class="subtle" style="font-size:12px;margin:0 0 8px">Banner: imagem comprida (1100 x 467 px). Aparece na tela inicial e na abertura do app.</p>'+
-  '<div style="width:100%;aspect-ratio:1100/467;background:#0c0d10'+(bd?' url('+bd+') center/contain no-repeat':'')+';border-radius:12px;border:1px dashed #94a3b8;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:13px;margin-bottom:10px;box-sizing:border-box">'+(bd?'':'Sem banner ainda')+'</div>'+'<div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:12px"><div style="height:230px;aspect-ratio:1080/1920;background:#0c0d10'+(bv?' url('+bv+') center/contain no-repeat':'')+';border:1px dashed #94a3b8;border-radius:12px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;text-align:center;padding:6px">'+(bv?'':'Sem banner vertical')+'</div>'+'<p class="subtle" style="font-size:12px;margin:0">Banner vertical: 1080 x 1920 px. Aparece na abertura do app, ocupando a tela do celular.</p></div>'+
-  '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><button class="small-btn" style="font-size:13px;padding:10px 6px;margin:0;width:100%" onclick="brandPick(\'banner\')">🖼 Tela inicial</button><button class="small-btn" style="font-size:13px;padding:10px 6px;margin:0;width:100%" onclick="brandPick(\'bannerV\')">📱 Vertical</button><button class="small-btn" style="font-size:13px;padding:10px 6px;margin:0;width:100%" onclick="brandPick(\'logo\')">🏷 Logo</button></div>'+(b.logo?'<img src="'+(typeof b.logo==='string'?b.logo:b.logo.d)+'" alt="Logo" style="max-height:70px;margin-top:12px;background:#fff;border-radius:8px;padding:6px">':'')+'</div>'}
+  '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:start">'+
+    cell('banner','Tela inicial','1100 × 467 px','width:100%;aspect-ratio:1100/467')+
+    cell('bannerV','Abertura (vertical)','1080 × 1920 px','width:84px;height:150px')+
+    cell('logo','Logo','512 × 512 px','width:110px;height:110px')+
+  '</div><p class="subtle" style="font-size:12px;margin:10px 0 0;text-align:center">Toque em uma imagem para trocar.</p></div>'}
 async function saveShopName(){const n=(document.getElementById('brName').value||'').trim();if(n.length<2){alert('Digite o nome da oficina.');return}const r=shopSet.find(x=>x.id==='shop')||{id:'shop'};shopSet=shopSet.filter(x=>x.id!=='shop').concat([Object.assign({},r,{id:'shop',name:n})]);persist();applyBrand();render();alert('Nome salvo!')}
 function copyCode(){try{navigator.clipboard.writeText(ws.invite_code);alert('Código copiado: '+ws.invite_code)}catch(e){prompt('Copie o código:',ws.invite_code)}}
 function showOnboard(msg){const a=$('auth');a.style.display='flex';
@@ -5727,6 +5731,8 @@ async function admSavePlans(){
   admList=undefined;admLoad();alert('Valores dos planos salvos.');
 }
 NEWPAGE.admin=function(){return admCoreRender()};
+const admActOpen=new Set();
+function admActToggle(id){if(admActOpen.has(id))admActOpen.delete(id);else admActOpen.add(id);render()}
 function admOficinasPanel(S){
   const filters='<div class="field" style="margin:6px 0 12px;max-width:280px"><label>Mostrar</label><select onchange="admFilter(this.value)">'+Object.keys(ADM_FILTERS).map(k=>'<option value="'+k+'"'+(admF===k?' selected':'')+'>'+ADM_FILTERS[k]+'</option>').join('')+'</select></div>';
   const list=S.rows.filter(admMatch).sort((a,b)=>a.i.left-b.i.left);
@@ -5737,8 +5743,8 @@ function admOficinasPanel(S){
       '<small>Plano: '+esc(i.plan||'-')+' · Mensalidade: '+money(i.fee)+' · Vence dia '+i.day+'</small>'+
       '<small>Último pagamento: '+last+' · '+t.users+' usuário(s) · '+t.rec+' registros</small>'+
       '<small>Débito automático: '+subLabel(t.id)+'</small><small>ID da oficina: <b style="letter-spacing:1px">'+esc(t.shop_number||'sem ID')+'</b> · Convite: <b>'+esc(t.invite_code)+'</b> · criada em '+fmtDate(String(t.created_at).slice(0,10))+'</small>'+
-      '<div class="actions" onclick="event.stopPropagation()"><button class="small-btn" onclick="admPersonOpen(\''+t.id+'\')">👁 Visualizar loja</button><button class="small-btn" onclick="admPayOpen(\''+t.id+'\')">💰 Pagamento</button>'+(t.plan==='proprio'?'':'<button class="small-btn red" onclick="admDeleteRow(\''+t.id+'\')">🗑 Excluir</button>')+'<button class="small-btn" onclick="admSet(\''+t.id+'\',\'active\')">Ativar</button>'+
-      (t.status==='blocked'?'':'<button class="small-btn'+(billOf(t.id).lifetime?' life-on':'')+'" onclick="admLifeToggle(\''+t.id+'\')">'+(billOf(t.id).lifetime?'✓ Vitalício':'Vitalício')+'</button><button class="small-btn" onclick="admTrialOpen(\''+t.id+'\')">Teste grátis</button><button class="small-btn red" onclick="admSet(\''+t.id+'\',\'blocked\')">Bloquear</button>')+'</div></div>';
+      '<div class="actions" onclick="event.stopPropagation()"><button class="small-btn" onclick="admPersonOpen(\''+t.id+'\')">👁 Visualizar loja</button><button class="small-btn" onclick="admActToggle(\''+t.id+'\')">'+(admActOpen.has(t.id)?'✖ Fechar':'✏️ Editar')+'</button>'+(admActOpen.has(t.id)?'<button class="small-btn" onclick="admPayOpen(\''+t.id+'\')">💰 Pagamento</button>'+(t.plan==='proprio'?'':'<button class="small-btn red" onclick="admDeleteRow(\''+t.id+'\')">🗑 Excluir</button>')+'<button class="small-btn" onclick="admSet(\''+t.id+'\',\'active\')">Ativar</button>':'')+
+      (!admActOpen.has(t.id)||t.status==='blocked'?'':'<button class="small-btn'+(billOf(t.id).lifetime?' life-on':'')+'" onclick="admLifeToggle(\''+t.id+'\')">'+(billOf(t.id).lifetime?'✓ Vitalício':'Vitalício')+'</button><button class="small-btn" onclick="admTrialOpen(\''+t.id+'\')">Teste grátis</button><button class="small-btn red" onclick="admSet(\''+t.id+'\',\'blocked\')">Bloquear</button>')+'</div></div>';
   }).join('')+'</div>':'<div class="empty">Nenhuma oficina neste filtro.</div>';
   return '<div class="panel section-gap"><div class="panel-head"><h2>Oficinas ('+list.length+' de '+S.rows.length+')</h2></div>'+(window.admErr?'<div class="notice" style="margin-bottom:10px">Não consegui carregar as oficinas. '+esc(window.admErr)+' Toque em Atualizar; se continuar, saia e entre de novo.</div>':'')+filters+rowsHTML+'</div>';
 }
